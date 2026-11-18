@@ -1,0 +1,25 @@
+{
+  "name": "rentsphere-verified-rent-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RentSphere Verified Rent Agent: an accountable rent-payment agent on Concordium testnet",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "doctor": "tsx src/index.ts doctor",
+    "check-badge": "tsx src/index.ts check-badge",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.0.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

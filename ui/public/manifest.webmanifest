@@ -1,0 +1,17 @@
+{
+  "name": "RentSphere",
+  "short_name": "RentSphere",
+  "description": "Trusted Housing Starts Here — rentals, hotels, artisans",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#0A2540",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

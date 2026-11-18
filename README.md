@@ -1,0 +1,117 @@
+# RentSphere Verified Rent Agent
+
+An accountable rent-payment agent on **Concordium testnet**, built for the Encode Club x Concordium **Trusted Agents Hackathon** (Nov to Dec 2026).
+
+> Status: **skeleton (19 Nov 2026 build start)**. Nothing is registered or deployed yet. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) and [docs/](docs/README.md).
+
+## What it is
+
+RentSphere Verified Rent Agent pays rent only between verified people.
+
+- **Tenants** prove they are adults (and optionally their country) with **Concordium ID** and **Verify and Access**. We never see or store their documents, only a yes/no result and an audit record ID.
+- **Landlords** prove they control a verified Concordium account.
+- **The Rent Agent** is registered in the **Concordium Agent Registry** (CIS-8004) with a **Verified by Concordium badge**, under the verified account of an accountable owner.
+- **Before paying**, the Rent Agent checks the landlord agent's badge over Concordium's **hosted Agent Registry MCP server** and refuses to deal if it is not Active or its Agent Card hash does not match.
+- **Rent is paid** with x402 on Concordium testnet, with sponsored transactions so tenants pay no fees. Every payment leaves a receipt and an audit record you can check on CCDExplorer.
+
+## The problem
+
+In Lagos and across Nigeria, fake landlords, fake agents and rent scams cost families up to a year's rent paid upfront. Renters are asked to upload ID documents to strangers, and those documents leak and get reused. There is no cheap way to check that the person (or the bot) you are paying is real and accountable.
+
+## How it uses Concordium
+
+| Concordium component | How we use it | What we store |
+|---|---|---|
+| **Concordium ID + Verify and Access** | Tenant proves "age 18 or over" (range proof); optional country check; landlord proves account control | Only "Verified", the time and the audit record ID |
+| **Verifiable credentials / ZK proofs** | Proofs are checked by our Verifier Service against the chain; nothing personal is revealed | Nothing personal |
+| **Agent Registry (CIS-8004), testnet contract `<12802,0>`** | The Rent Agent is registered under the owner's verified account; its Agent Card SHA-256 is anchored on-chain; badge = CIS-2 token address. CIS-8 key registry is `<12801,0>` | Badge string, token id |
+| **Hosted Agent Registry MCP server** (`https://agent-registry-mcp.concordium.com/mcp`) | `check_badge`, `is_active`, `verify_agent_card`, `build_agent_card`, `build_register` (sign-ready payloads; the owner signs) | n/a |
+| **x402 + sponsored transactions** (planned) | Rent payment flow with fee sponsorship | Tx hash, receipt hash |
+
+The badge means **accountable, not endorsed**: it proves a verified owner stands behind the agent. It does not mean Concordium audited the agent. Protocol-Level Locks (on-chain spending limits) are on Concordium's roadmap and **not live**; any limit in this build is enforced by our own code.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Users
+        T[Tenant<br/>Concordium wallet / ID app]
+        L[Landlord<br/>Concordium wallet]
+    end
+    subgraph RentSphere
+        UI[RentSphere UI<br/>ui/ - Vite + React]
+        BE[Backend + Verifier Service]
+        RA[Rent Agent<br/>agent/ - TypeScript]
+        AUD[(Audit log<br/>yes/no + record IDs only)]
+    end
+    subgraph Concordium testnet
+        VA[Verify and Access<br/>request anchors + proofs]
+        REG[Agent Registry CIS-8004<br/>contract 12802,0]
+        MCP[Hosted Agent Registry MCP]
+        PAY[x402 payment + sponsor]
+        EXP[CCDExplorer]
+    end
+    LA[Landlord Agent<br/>also registered]
+
+    T -- ZK proof: age 18+ --> BE
+    L -- account proof --> BE
+    BE <--> VA
+    BE --> AUD
+    UI <--> BE
+    UI --> RA
+    RA -- check_badge / verify_agent_card --> MCP
+    MCP --> REG
+    RA -- checks badge of --> LA
+    RA -- rent payment --> PAY
+    PAY --> EXP
+    REG --> EXP
+```
+
+Signing model: see [docs/security.md](docs/security.md). The agent uses a **separate testnet-only account** whose key file lives only on the build machine, outside git. The **agent registration is signed by the owner (Baron) from his verified account**, so the badge traces back to an accountable human.
+
+## Repository layout
+
+```
+agent/      TypeScript Rent Agent (Concordium web-sdk 12.x + MCP client), testnet only
+ui/         RentSphere UI prototype (Vite/React, mock data; Concordium wiring to come)
+docs/       Builder's guide parts, security model, path to production
+SUBMISSION_CHECKLIST.md
+```
+
+## Setup
+
+Requirements: Node.js 20+.
+
+```bash
+cd agent
+npm install
+cp .env.example .env      # fill in public addresses only; .env is git-ignored
+npm run doctor            # read-only: MCP server, testnet node, registry contract, agent account
+npm run check-badge -- <badge-token-address>
+npm run typecheck
+```
+
+Environment variables (see [agent/.env.example](agent/.env.example)):
+
+| Variable | Meaning |
+|---|---|
+| `CONCORDIUM_NETWORK` | Must be `testnet` (mainnet is refused) |
+| `CONCORDIUM_GRPC_HOST` / `CONCORDIUM_GRPC_PORT` | Testnet node, default `grpc.testnet.concordium.com:20000` (TLS) |
+| `CONCORDIUM_EXPECTED_GENESIS` | Testnet genesis hash; the agent refuses any other chain |
+| `AGENT_REGISTRY_INDEX` / `AGENT_REGISTRY_SUBINDEX` | `12802` / `0` |
+| `AGENT_REGISTRY_MCP_URL` | `https://agent-registry-mcp.concordium.com/mcp` |
+| `AGENT_ACCOUNT_ADDRESS` | Public address of the testnet-only agent account |
+| `AGENT_KEY_FILE` | Absolute path to the agent's key file, **outside this repo** (the agent refuses a path inside it) |
+| `OWNER_ACCOUNT_ADDRESS` | Public address of the owner's verified account |
+
+UI prototype:
+
+```bash
+cd ui
+npm install
+npm run dev               # http://localhost:5173
+```
+
+## License
+
+[MIT](LICENSE)

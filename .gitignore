@@ -1,0 +1,30 @@
+# Secrets: never commit keys, wallets or env files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.export
+*.concordiumwallet
+*wallet*.json
+*keys*.json
+*-key.json
+secrets/
+keys/
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+.npm/
+
+# Tooling / deploy metadata
+.vercel/
+.netlify/
+.deploy-status.json
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+coverage/
