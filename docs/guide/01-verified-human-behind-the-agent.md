@@ -1,7 +1,7 @@
 # RentSphere Verified Rent Agent: Builder's Guide, Part 1
 ## How Concordium proves a verified human stands behind an agent, and how we use it
 
-Written 4 Nov 2026 (WAT), after Workshop 2 of Encode Club's Concordium Trusted Agents Hackathon ("Prove a verified human stands behind your agent, across chains", 4-5 PM WAT).
+Written 4 Nov 2026 (WAT), after Workshop 2 of Encode Club's Concordium Trusted Agents Hackathon ("Prove a verified human stands behind your agent, across chains", 4-5 PM WAT). Updated 18 Nov 2026: added a clear note in section 2c that Protocol-Level Locks and on-chain spending limits are not live today.
 
 **About the workshop recording:** I couldn't find a public recording or slides yet. The event page (https://www.encodeclub.com/programmes/concordium-trusted-agents-hackathon/events/workshop-2-prove-your-agent) loaded without any session content when I checked about an hour after it ended. This guide is built from Concordium's official docs and articles (links at the end). When the recording comes out, we'll check it against this guide and fix anything that differs.
 
@@ -47,6 +47,8 @@ Kinds of proof: we can ask the user to *reveal* a value (for example their count
   5. Optionally, confirm an external signing key is bound to the agent.
 - Concordium's MCP server exposes these checks as ready-made tools (`parse_token_address`, `agent_by_token_address` / `agent_of`, `verify_agent_card`), so another AI agent can verify ours in a few calls.
 - Two related registries: **Verified by Concordium Keys** links an agent's signing keys back to the verified owner account (one account can hold up to 2,000 agents), and **Verified by Concordium Domain Control** links a website domain to the account, proving which business runs the agent.
+
+**Spending limits are not on-chain today.** Marketing pages sometimes say an agent "carries a credential defining its spending limits." Protocol-Level Locks, which would enforce those limits on the chain, are on Concordium's roadmap and are expected from January 2027, subject to change. They are not live now. In our build, any spending cap or approved-landlords list is enforced by our own agent code, and we will label it that way. (Clarified 18 Nov 2026, after Workshop 4.)
 
 **Important wording for judges:** the badge means *accountable*, not *endorsed*. It proves a verified, identifiable owner stands behind the agent. It does not mean Concordium audited the agent's code or approved what it does.
 

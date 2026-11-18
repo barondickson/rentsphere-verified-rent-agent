@@ -1,6 +1,6 @@
 # Path to production (draft outline)
 
-Submission item: "what it would take to go live on mainnet, in front of real users". To be written in full by 3 Dec from guide Part 4 (Workshop 5) once recovered.
+Submission item: "what it would take to go live on mainnet, in front of real users". To be written in full by 3 Dec from [guide Part 4](guide/04-ship-to-production-company-identity.md) (Workshop 5). Part 4 was rewritten on 18 Nov 2026 from the workshop notes, because the original chat draft could not be recovered.
 
 Outline:
 1. **Company identity**: RentSphere as an accountable business (LEI / company verification; Verified by Concordium Domain Control for rentsphere's domain).
