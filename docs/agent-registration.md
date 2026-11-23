@@ -13,7 +13,7 @@ The bot prepares everything. **Only Baron signs**, in his own Concordium Browser
 | Registry contract | CIS-8004 `<12802,0>`, entrypoint `CIS-8004.register` |
 | Agent Card (pre-mint) | [agent-card/agent-card.json](../agent-card/agent-card.json) |
 | Where the card will be hosted | `https://rentsphere-delta.vercel.app/.well-known/agent-card.json` (file at `ui/public/.well-known/agent-card.json`) |
-| Card SHA-256 (metadata hash) | `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8` |
+| Card SHA-256 (metadata hash) | `e96711cd591e0c79251396437b86255d64bade38e6b1f25ec7d8176c0a2c4ee2` |
 | Sign-ready payload (from the hosted MCP `build_register`) | [agent-card/register-payload-preview.json](../agent-card/register-payload-preview.json), suggested energy 30,000 |
 
 ## Before Tuesday (blockers)
@@ -27,7 +27,7 @@ The bot prepares everything. **Only Baron signs**, in his own Concordium Browser
 2. Click **Register Your Agent**, go through Overview, choose the **Developer** role, then **Connect Wallet** and **Connect Browser Wallet**. Approve the connection for the account ending **...hhSrtgbFyQ**. Check the app shows **Testnet**.
 3. Choose to register a new agent. Where it asks, enter:
    - **Agent URI / metadata URL:** `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`
-   - **Metadata hash** (if asked; some forms compute it by fetching the URI): `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8`
+   - **Metadata hash** (if asked; some forms compute it by fetching the URI): `e96711cd591e0c79251396437b86255d64bade38e6b1f25ec7d8176c0a2c4ee2`
    - **External reference / extra metadata:** leave empty for now.
 4. The wallet pops up a **contract update** to `<12802,0>`, entrypoint **`CIS-8004.register`**. Before approving, check: network Testnet, sender is your account, contract index **12802**. If any of that is different, reject and tell the bot.
 5. Approve. Wait for **Finalized**. Send the bot **only the transaction hash** (public).

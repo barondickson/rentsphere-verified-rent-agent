@@ -50,11 +50,11 @@
     {
       "id": "pay-rent-x402",
       "name": "Pay rent with x402",
-      "description": "Pays rent to a verified landlord using x402 on Concordium testnet, with sponsored transaction fees planned so tenants pay no network fee.",
+      "description": "Builds an x402 rent payment request (amount, verified landlord account, memo) on Concordium testnet. The agent holds no payment key: the tenant reviews and signs each rent payment in their own Concordium wallet, and the agent then confirms settlement on chain before marking rent paid.",
       "tags": [
         "x402",
         "payments",
-        "sponsored-transactions",
+        "tenant-signed",
         "testnet"
       ]
     },
