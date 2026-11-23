@@ -2,7 +2,7 @@
 
 An accountable rent-payment agent on **Concordium testnet**, built for the Encode Club x Concordium **Trusted Agents Hackathon** (Nov to Dec 2026).
 
-> Status: **skeleton (19 Nov 2026 build start)**. Nothing is registered or deployed yet. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) and [docs/](docs/README.md).
+> Status: **skeleton (19 Nov 2026 build start)**. Agent Card prepared 23 Nov; registration on testnet planned 24 Nov (owner signs, see [docs/agent-registration.md](docs/agent-registration.md)). Nothing is registered or deployed yet. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) and [docs/](docs/README.md).
 
 ## What it is
 
@@ -69,9 +69,21 @@ flowchart LR
 
 Signing model: see [docs/security.md](docs/security.md). The agent uses a **separate testnet-only account** whose key file lives only on the build machine, outside git. The **agent registration is signed by the owner (Baron) from his verified account**, so the badge traces back to an accountable human.
 
+## Testnet accounts (public addresses only)
+
+| Role | Testnet address | Notes |
+|---|---|---|
+| Owner (Baron, verified account; owns the agent registration) | `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ` | Account index 19756 on testnet. No keys in this repo, ever |
+| Rent Agent account (separate, small balance) | not created yet | See [docs/security.md](docs/security.md) |
+
+Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), to be hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8` (pre-mint).
+
+If your machine blocks gRPC port 20000, run `SKIP_GRPC=1 npm run doctor`; reads go over the wallet-proxy and MCP on HTTPS. See [docs/connectivity.md](docs/connectivity.md).
+
 ## Repository layout
 
 ```
+agent-card/ Agent Card JSON (A2A + Concordium badge extension) and the register payload preview
 agent/      TypeScript Rent Agent (Concordium web-sdk 12.x + MCP client), testnet only
 ui/         RentSphere UI prototype (Vite/React, mock data; Concordium wiring to come)
 docs/       Builder's guide parts, security model, path to production
@@ -102,7 +114,8 @@ Environment variables (see [agent/.env.example](agent/.env.example)):
 | `AGENT_REGISTRY_MCP_URL` | `https://agent-registry-mcp.concordium.com/mcp` |
 | `AGENT_ACCOUNT_ADDRESS` | Public address of the testnet-only agent account |
 | `AGENT_KEY_FILE` | Absolute path to the agent's key file, **outside this repo** (the agent refuses a path inside it) |
-| `OWNER_ACCOUNT_ADDRESS` | Public address of the owner's verified account |
+| `OWNER_ACCOUNT_ADDRESS` | Public address of the owner's verified account (default: Baron's testnet address above) |
+| `WALLET_PROXY_URL` | Testnet wallet-proxy, default `https://wallet-proxy.testnet.concordium.com` (HTTPS fallback for reads) |
 
 UI prototype:
 
