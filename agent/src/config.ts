@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +9,16 @@ export const TESTNET_GENESIS =
 /** Baron's (owner's) Concordium TESTNET account. Public address only, shared by Baron 23 Nov 2026. */
 export const OWNER_ACCOUNT_DEFAULT = '394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ';
 
+/** CAIP-2 id of Concordium testnet used by x402 v2 (`ccd:` + first 32 hex chars of the genesis hash). */
+export const X402_TESTNET_NETWORK = 'ccd:4221332d34e1694168c2a0c0b3fd0f27';
+
+/** Concordium's hosted x402 facilitator (testnet). Auth: `X-API-Key` header (Bearer is rejected). */
+export const X402_FACILITATOR_DEFAULT = 'https://x402-facilitator.testnet.concordium.com';
+
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// Load agent/.env (git-ignored) whatever the working directory. Real env vars win over the file.
+dotenv.config({ path: path.join(REPO_ROOT, 'agent', '.env'), quiet: true } as dotenv.DotenvConfigOptions);
 
 function env(name: string, fallback?: string): string | undefined {
     const v = process.env[name];
@@ -36,6 +45,15 @@ export interface AgentConfig {
     walletProxyUrl: string;
     dataDir: string;
     ownerAccountAddress?: string;
+    /** Hosted x402 facilitator. When `facilitatorKey` is set, rent is paid as an x402 v2 sponsored transfer. */
+    x402: {
+        facilitatorUrl: string;
+        /** Secret. Never log it. Comes from CONCORDIUM_X402_FACILITATOR_KEY (agent/.env, git-ignored). */
+        facilitatorKey?: string;
+        network: string;
+        /** How long the tenant's signed transaction may stay valid (x402 maxTimeoutSeconds). */
+        maxTimeoutSeconds: number;
+    };
 }
 
 export function loadConfig(): AgentConfig {
@@ -60,5 +78,11 @@ export function loadConfig(): AgentConfig {
         walletProxyUrl: env('WALLET_PROXY_URL', 'https://wallet-proxy.testnet.concordium.com')!,
         dataDir: path.resolve(env('AGENT_DATA_DIR', path.join(REPO_ROOT, 'agent', '.data'))!),
         ownerAccountAddress: env('OWNER_ACCOUNT_ADDRESS', OWNER_ACCOUNT_DEFAULT),
+        x402: {
+            facilitatorUrl: env('X402_FACILITATOR_URL', X402_FACILITATOR_DEFAULT)!.replace(/\/+$/, ''),
+            facilitatorKey: env('CONCORDIUM_X402_FACILITATOR_KEY'),
+            network: X402_TESTNET_NETWORK,
+            maxTimeoutSeconds: intEnv('X402_MAX_TIMEOUT_SECONDS', 300),
+        },
     };
 }

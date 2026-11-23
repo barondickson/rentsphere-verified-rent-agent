@@ -14,6 +14,7 @@ export type AuditAction =
     | 'rent_request_created'
     | 'rent_request_refused'
     | 'landlord_badge_checked'
+    | 'facilitator_verify'
     | 'payment_verified'
     | 'payment_rejected'
     | 'receipt_issued'

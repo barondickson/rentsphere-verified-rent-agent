@@ -51,6 +51,11 @@ export class WalletProxy {
         };
     }
 
+    /** Next account nonce (sequence number) for a new transaction from `address`. */
+    nextNonce(address: string) {
+        return this.get<{ nonce: number; allFinal: boolean }>(`/v0/accNonce/${encodeURIComponent(address)}`);
+    }
+
     /** status: absent | received | committed | finalized. For transfers also sender, to, amount, outcome. */
     submissionStatus(txHash: string) {
         return this.get<SubmissionStatus>(`/v0/submissionStatus/${encodeURIComponent(txHash)}`);

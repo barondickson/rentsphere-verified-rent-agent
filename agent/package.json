@@ -17,6 +17,8 @@
     "rent:settle": "tsx src/index.ts rent-settle",
     "rent:server": "tsx src/index.ts rent-server",
     "audit:verify": "tsx src/index.ts audit-verify",
+    "x402:check": "tsx src/index.ts x402-check",
+    "tenant:pay": "tsx scripts/tenant-pay.ts",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {

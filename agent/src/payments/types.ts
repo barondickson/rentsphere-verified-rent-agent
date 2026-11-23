@@ -77,4 +77,8 @@ export interface RentReceipt {
     paidAt: string;
     explorerUrl: string;
     auditEntryHash: string;
+    /** 'facilitator' = x402 v2 sponsored transfer settled by Concordium's hosted facilitator. */
+    settledBy?: 'facilitator' | 'self-verify';
+    /** Facilitator account that paid the network fee (sponsor), when settledBy = 'facilitator'. */
+    feePayer?: string;
 }

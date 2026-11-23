@@ -8,6 +8,8 @@ import { RentFlow, type BadgeVerdict } from './payments/flow.js';
 import { limitsFromEnv } from './payments/limits.js';
 import { createRentServer } from './payments/server.js';
 import { RentStore } from './payments/store.js';
+import { FacilitatorClient } from './payments/facilitator.js';
+import { x402Check } from './x402Check.js';
 
 /**
  * RentSphere Verified Rent Agent: CLI entrypoint (skeleton).
@@ -19,6 +21,7 @@ import { RentStore } from './payments/store.js';
  *   npm run rent:settle -- <requestId> <txHash>   verify the tenant's finalized transfer, issue receipt + audit
  *   npm run rent:server       x402-style rent endpoint (402 -> X-PAYMENT -> 200 + receipt)
  *   npm run audit:verify      recheck the audit log hash chain
+ *   npm run x402:check        live check of Concordium's hosted x402 facilitator (/supported + a /verify probe; spends nothing)
  *
  * The agent holds NO payment key and sends NO transactions. Tenants sign in their own wallet.
  */
@@ -34,6 +37,13 @@ async function doctor() {
         console.log('MCP contract_info:', JSON.stringify(await mcp.contractInfo()));
     } finally {
         await mcp.close();
+    }
+
+    if (cfg.x402.facilitatorKey) {
+        const f = new FacilitatorClient(cfg.x402.facilitatorUrl, cfg.x402.facilitatorKey);
+        console.log(`x402 facilitator ${cfg.x402.facilitatorUrl}: feePayer ${await f.feePayer(cfg.x402.network)}`);
+    } else {
+        console.log('x402 facilitator: no CONCORDIUM_X402_FACILITATOR_KEY (legacy self-verify only)');
     }
 
     // HTTPS (port 443) path: works even where gRPC port 20000 is blocked.
@@ -85,7 +95,10 @@ async function makeFlow(cfg: ReturnType<typeof loadConfig>) {
     const mcp = new RegistryMcp(cfg);
     await mcp.connect();
     const badges = { checkBadge: (id: string) => mcp.checkBadge(id) as Promise<BadgeVerdict> };
-    return { flow: new RentFlow(store, audit, limitsFromEnv(), WalletProxy.fromConfig(cfg), badges), store, audit, mcp };
+    const x402 = cfg.x402.facilitatorKey
+        ? { facilitator: new FacilitatorClient(cfg.x402.facilitatorUrl, cfg.x402.facilitatorKey), network: cfg.x402.network, maxTimeoutSeconds: cfg.x402.maxTimeoutSeconds }
+        : undefined;
+    return { flow: new RentFlow(store, audit, limitsFromEnv(), WalletProxy.fromConfig(cfg), badges, x402), store, audit, mcp };
 }
 
 /** npm run rent:request -- --tenant <addr> --landlord <addr> --ccd 250 --flat "3B" --period 2026-12 [--badge <token address>] */
@@ -129,7 +142,10 @@ async function rentServer() {
     const cfg = loadConfig();
     const { flow, store } = await makeFlow(cfg);
     const port = Number(process.env.PORT ?? 8402);
-    createRentServer(flow, store).listen(port, () => console.log(`x402 rent endpoint (testnet) on http://localhost:${port}/rent/<requestId>`));
+    createRentServer(flow, store).listen(port, () => {
+        console.log(`x402 rent endpoint (testnet) on http://localhost:${port}/rent/<requestId>`);
+        console.log(flow.x402 ? `payments: x402 v2 via hosted facilitator ${cfg.x402.facilitatorUrl} (sponsored, tenant pays no fee)` : 'payments: legacy self-verify (no CONCORDIUM_X402_FACILITATOR_KEY set)');
+    });
 }
 
 function auditVerify() {
@@ -146,6 +162,7 @@ const run =
     : cmd === 'rent-settle' ? rentSettle(rest[0], rest[1])
     : cmd === 'rent-server' ? rentServer()
     : cmd === 'audit-verify' ? Promise.resolve(auditVerify())
+    : cmd === 'x402-check' ? x402Check(loadConfig())
     : doctor();
 run.catch((err) => {
     console.error((err as Error).message);

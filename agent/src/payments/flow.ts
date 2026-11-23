@@ -5,6 +5,11 @@ import { buildRentPaymentRequest, type NewRentRequest } from './request.js';
 import { RentStore } from './store.js';
 import { verifyRentPayment, type ChainReader } from './verify.js';
 import type { RentPaymentRequest, RentReceipt, VerificationResult } from './types.js';
+import type { Facilitator, X402PaymentPayload, X402Requirements } from './facilitator.js';
+import { checkSignedRentTransfer, rentX402Requirements } from './x402.js';
+
+/** Hosted x402 facilitator settings. Present only when CONCORDIUM_X402_FACILITATOR_KEY is configured. */
+export interface X402Settings { facilitator: Facilitator; network: string; maxTimeoutSeconds: number }
 
 export const EXPLORER_TX = 'https://ccdexplorer.io/testnet/transaction/';
 
@@ -24,7 +29,76 @@ export class RentFlow {
         private readonly limits: RentLimits,
         private readonly chain: ChainReader,
         private readonly badges?: BadgeChecker,
+        readonly x402?: X402Settings,
     ) {}
+
+    /** x402 v2 `accepts[]` entry for a stored request, with the facilitator's current fee payer. */
+    async x402Requirements(requestId: string): Promise<X402Requirements> {
+        if (!this.x402) throw new Error('x402 facilitator is not configured');
+        const req = this.store.getRequest(requestId);
+        if (!req) throw new Error(`unknown request ${requestId}`);
+        const feePayer = await this.x402.facilitator.feePayer(this.x402.network);
+        return rentX402Requirements(req, feePayer, this.x402.network, this.x402.maxTimeoutSeconds);
+    }
+
+    /**
+     * Step 3 (x402 v2): the tenant sent a sponsored, sender-signed transfer. We check it against the
+     * request, the hosted facilitator verifies it, then settles it (co-signs as sponsor, submits, waits
+     * for finality). Receipt + audit as in `settle`.
+     */
+    async settleX402(requestId: string, payment: X402PaymentPayload, now = new Date()): Promise<{ verification: VerificationResult; receipt?: RentReceipt }> {
+        if (!this.x402) throw new Error('x402 facilitator is not configured');
+        const req = this.store.getRequest(requestId);
+        if (!req) throw new Error(`unknown request ${requestId}`);
+        const tenant = req.requirements.extra.tenantAccount;
+        const existing = this.store.getReceipt(requestId);
+        if (existing) return { verification: { ok: false, reasons: ['request already paid'], txHash: existing.txHash }, receipt: existing };
+
+        const requirements = await this.x402Requirements(requestId);
+        const fail = (reasons: string[], details: Record<string, unknown> = {}) => {
+            this.audit.append('payment_rejected', tenant, { via: 'x402-facilitator', reasons, ...details }, requestId);
+            return { verification: { ok: false, reasons, txHash: '' } };
+        };
+        if (payment?.x402Version !== 2) return fail(['x402Version must be 2']);
+        const local = checkSignedRentTransfer(payment.payload?.signedTransaction, req, requirements.extra.feePayer, now);
+        if (local.length) return fail(local);
+
+        // Always send OUR requirements (not the client's copy in `accepted`) to the facilitator.
+        const body: X402PaymentPayload = { ...payment, accepted: requirements };
+        const v = await this.x402.facilitator.verify(body, requirements);
+        this.audit.append('facilitator_verify', tenant, { isValid: v.isValid, invalidReason: v.invalidReason ?? null, payer: v.payer ?? null }, requestId);
+        if (!v.isValid) return fail([`facilitator verify: ${v.invalidReason ?? 'invalid'}`]);
+
+        const st = await this.x402.facilitator.settle(body, requirements);
+        if (!st.success || !/^[0-9a-f]{64}$/.test(st.transaction ?? '')) {
+            return fail([`facilitator settle: ${st.errorReason ?? 'failed'}`], { transaction: st.transaction || null });
+        }
+        const txHash = st.transaction;
+        const verified = this.audit.append('payment_verified', tenant, {
+            via: 'x402-facilitator', txHash, network: st.network, payer: st.payer ?? tenant, feePayer: requirements.extra.feePayer,
+            late: new Date(req.requirements.extra.expiresAt) < now,
+        }, requestId);
+        const receipt: RentReceipt = {
+            receiptId: `rcpt_${crypto.randomBytes(6).toString('hex')}`,
+            requestId,
+            txHash,
+            tenantAccount: tenant,
+            landlordAccount: req.requirements.payTo,
+            amount: req.requirements.maxAmountRequired,
+            flat: req.requirements.extra.flat,
+            period: req.requirements.extra.period,
+            memo: req.requirements.extra.memo,
+            paidAt: now.toISOString(),
+            explorerUrl: `${EXPLORER_TX}${txHash}`,
+            auditEntryHash: verified.hash,
+            settledBy: 'facilitator',
+            feePayer: requirements.extra.feePayer,
+        };
+        this.store.saveReceipt(receipt);
+        this.store.saveRequest({ ...req, status: 'paid' });
+        this.audit.append('receipt_issued', tenant, { receiptId: receipt.receiptId, txHash, explorerUrl: receipt.explorerUrl }, requestId);
+        return { verification: { ok: true, reasons: [], txHash, status: 'finalized' }, receipt };
+    }
 
     /** Step 1: the agent builds the payment request (after limits + landlord badge gate). */
     async createRequest(input: NewRentRequest): Promise<{ ok: true; request: RentPaymentRequest } | { ok: false; reasons: string[] }> {
@@ -93,6 +167,7 @@ export class RentFlow {
             paidAt: now.toISOString(),
             explorerUrl: `${EXPLORER_TX}${txHash}`,
             auditEntryHash: verified.hash,
+            settledBy: 'self-verify',
         };
         this.store.saveReceipt(receipt);
         this.store.saveRequest({ ...req, status: 'paid' });

@@ -12,7 +12,7 @@ RentSphere Verified Rent Agent pays rent only between verified people.
 - **Landlords** prove they control a verified Concordium account.
 - **The Rent Agent** is registered in the **Concordium Agent Registry** (CIS-8004) with a **Verified by Concordium badge**, under the verified account of an accountable owner.
 - **Before paying**, the Rent Agent checks the landlord agent's badge over Concordium's **hosted Agent Registry MCP server** and refuses to deal if it is not Active or its Agent Card hash does not match.
-- **Rent is paid** with an x402-style flow on Concordium testnet. The agent builds the payment request, the **tenant signs it in their own Concordium wallet** (the agent holds no payment key), and the agent verifies the finalized transfer on chain. Every payment leaves a receipt and an audit record you can check on CCDExplorer. Sponsored fees are next.
+- **Rent is paid** with an x402-style flow on Concordium testnet. The agent builds the payment request, the **tenant signs it in their own Concordium wallet** (the agent holds no payment key), and Concordium's hosted x402 facilitator verifies it, pays the network fee (sponsored transaction) and settles it on chain. Every payment leaves a receipt and an audit record you can check on CCDExplorer.
 
 ## The problem
 
@@ -27,7 +27,7 @@ In Lagos and across Nigeria, fake landlords, fake agents and rent scams cost fam
 | **Agent Registry (CIS-8004), testnet contract `<12802,0>`** | The Rent Agent is registered under the owner's verified account; its Agent Card SHA-256 is anchored on-chain; badge = CIS-2 token address. CIS-8 key registry is `<12801,0>` | Badge string, token id |
 | **Hosted Agent Registry MCP server** (`https://agent-registry-mcp.concordium.com/mcp`) | `check_badge`, `is_active`, `verify_agent_card`, `build_agent_card`, `build_register` (sign-ready payloads; the owner signs) | n/a |
 | **x402-style payments** (skeleton built 23 Nov) | Agent builds the 402 requirements + `TransferWithMemo`; tenant signs in their wallet; agent verifies finalized tx (sender, recipient, amount, memo) via wallet-proxy. See [docs/payment-flow.md](docs/payment-flow.md) | Tx hash, receipt, audit entry hash |
-| **Sponsored transactions / hosted facilitator** (planned) | Fee sponsorship so tenants pay no fee; swap our verifier for Concordium's facilitator | n/a |
+| **Sponsored transactions / hosted facilitator** (wired 23 Nov, live on testnet) | x402 v2 `exact`: tenant signs a sponsored `TransferWithMemo`; Concordium's facilitator verifies, pays the fee and settles. `npm run x402:check` proves it live | Facilitator `/supported` + `/verify` responses, settlement tx hash |
 
 The badge means **accountable, not endorsed**: it proves a verified owner stands behind the agent. It does not mean Concordium audited the agent. Protocol-Level Locks (on-chain spending limits) are on Concordium's roadmap and **not live**; any limit in this build is enforced by our own code.
 
@@ -105,7 +105,8 @@ npm run doctor            # read-only: MCP server, testnet node, registry contra
 npm run check-badge -- <badge-token-address>
 npm run typecheck
 npm test                  # payment flow tests
-npm run rent:server       # x402-style rent endpoint, see docs/payment-flow.md
+npm run rent:server       # x402 rent endpoint, see docs/payment-flow.md
+npm run x402:check        # live check of Concordium's hosted x402 facilitator (needs CONCORDIUM_X402_FACILITATOR_KEY in agent/.env)
 ```
 
 Environment variables (see [agent/.env.example](agent/.env.example)):
