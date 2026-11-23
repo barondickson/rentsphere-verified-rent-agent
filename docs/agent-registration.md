@@ -1,0 +1,44 @@
+# Registering the Rent Agent on testnet (Baron signs)
+
+Prepared 23 Nov 2026. Target: **Tue 24 Nov 2026**, before Office Hours 1 (4 PM WAT). Testnet only.
+
+The bot prepares everything. **Only Baron signs**, in his own Concordium Browser Wallet. The bot never sees or touches his wallet, seed phrase or keys.
+
+## What is already prepared
+
+| Item | Value |
+|---|---|
+| Network | Concordium **testnet** |
+| Owner account (Baron, public address) | `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ` (testnet account index 19756) |
+| Registry contract | CIS-8004 `<12802,0>`, entrypoint `CIS-8004.register` |
+| Agent Card (pre-mint) | [agent-card/agent-card.json](../agent-card/agent-card.json) |
+| Where the card will be hosted | `https://rentsphere-delta.vercel.app/.well-known/agent-card.json` (file at `ui/public/.well-known/agent-card.json`) |
+| Card SHA-256 (metadata hash) | `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8` |
+| Sign-ready payload (from the hosted MCP `build_register`) | [agent-card/register-payload-preview.json](../agent-card/register-payload-preview.json), suggested energy 30,000 |
+
+## Before Tuesday (blockers)
+
+1. **Test CCD.** On 23 Nov the account had **0 CCD** and no transactions. In the testnet Browser Wallet: Accounts, pick the account, **Activity**, **Request CCD**. 20,000 test CCD arrive in seconds. Works once per account, only while it has no incoming transactions.
+2. **Host the card** (Baron's OK needed, because it publishes a public file). Deploy the RentSphere site with `ui/public/.well-known/agent-card.json`, then the bot checks the live file's SHA-256 equals the hash above. If even one byte differs, the badge check fails.
+
+## Tuesday: the steps, in plain words
+
+1. Open **https://testnet-agent-registry.concordium.com/** in Chrome or Brave with the Concordium Browser Wallet set to **Testnet**.
+2. Click **Register Your Agent**, go through Overview, choose the **Developer** role, then **Connect Wallet** and **Connect Browser Wallet**. Approve the connection for the account ending **...hhSrtgbFyQ**. Check the app shows **Testnet**.
+3. Choose to register a new agent. Where it asks, enter:
+   - **Agent URI / metadata URL:** `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`
+   - **Metadata hash** (if asked; some forms compute it by fetching the URI): `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8`
+   - **External reference / extra metadata:** leave empty for now.
+4. The wallet pops up a **contract update** to `<12802,0>`, entrypoint **`CIS-8004.register`**. Before approving, check: network Testnet, sender is your account, contract index **12802**. If any of that is different, reject and tell the bot.
+5. Approve. Wait for **Finalized**. Send the bot **only the transaction hash** (public).
+6. The bot then:
+   - reads the new token id and badge (CIS-2 token address) with the MCP `agents_by_owner` / `agent_of` tools;
+   - rebuilds the Agent Card with the real `tokenAddress`, re-hosts it (same URL), and prepares a **`setAgentURI`** payload with the new hash (`build_set_agent_uri`).
+7. **Second signature (same day):** in the registry app (or wallet pop-up), approve the `setAgentURI` update for the new token. Send the bot the transaction hash.
+8. The bot runs `check_badge` and `verify_agent_card`, saves the CCDExplorer links for the registration and the update (first submission artefact), and shows the badge at Office Hours 1.
+
+## Never
+
+- Never type or paste a seed phrase or private key anywhere (chat, forms, files, the bot). Only public addresses and transaction hashes.
+- Never sign anything on **mainnet** for this project.
+- Never approve a pop-up you did not start, or one for a different contract.

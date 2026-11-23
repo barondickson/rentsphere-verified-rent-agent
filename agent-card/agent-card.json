@@ -1,0 +1,106 @@
+{
+  "name": "RentSphere Verified Rent Agent",
+  "description": "An accountable rent-payment agent on Concordium testnet. It pays rent only between verified people: the tenant proves they are 18 or over with Concordium ID and Verify and Access (no personal data shared or stored), the landlord proves control of a verified Concordium account, and the agent checks the counterparty agent's Verified by Concordium badge before any payment. Rent is paid with x402 on Concordium testnet and every payment leaves a receipt and an audit record checkable on CCDExplorer. Built for the Encode Club x Concordium Trusted Agents Hackathon. Testnet only.",
+  "url": "https://rentsphere-delta.vercel.app/.well-known/agent-card.json",
+  "version": "0.1.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "verify-tenant-age",
+      "name": "Verify tenant is 18+",
+      "description": "Requests a Concordium ID zero-knowledge proof that the tenant is 18 or over via Verify and Access. Stores only the yes/no result, time and audit record ID.",
+      "tags": [
+        "identity",
+        "verify-and-access",
+        "zk-proof",
+        "privacy"
+      ]
+    },
+    {
+      "id": "verify-landlord-account",
+      "name": "Verify landlord account",
+      "description": "Checks that the landlord controls a Concordium account backed by a verified identity before any rent is routed to it.",
+      "tags": [
+        "identity",
+        "account-proof",
+        "landlord"
+      ]
+    },
+    {
+      "id": "check-counterparty-badge",
+      "name": "Check counterparty agent badge",
+      "description": "Before dealing with another agent, checks its Verified by Concordium badge over the hosted Agent Registry MCP server and refuses if it is not Active or its Agent Card hash does not match.",
+      "tags": [
+        "agent-registry",
+        "cis-8004",
+        "mcp",
+        "trust"
+      ]
+    },
+    {
+      "id": "pay-rent-x402",
+      "name": "Pay rent with x402",
+      "description": "Pays rent to a verified landlord using x402 on Concordium testnet, with sponsored transaction fees planned so tenants pay no network fee.",
+      "tags": [
+        "x402",
+        "payments",
+        "sponsored-transactions",
+        "testnet"
+      ]
+    },
+    {
+      "id": "rent-receipt-audit",
+      "name": "Rent receipt and audit record",
+      "description": "Records a receipt and an audit entry (who, what, when, which proof, which transaction) for every payment, linkable on CCDExplorer, to support EU AI Act Article 12 style record keeping.",
+      "tags": [
+        "audit",
+        "receipts",
+        "accountability"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": null,
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "RentSphere",
+    "url": "https://rentsphere-delta.vercel.app"
+  },
+  "documentationUrl": "https://github.com/barondickson/rentsphere-verified-rent-agent"
+}
