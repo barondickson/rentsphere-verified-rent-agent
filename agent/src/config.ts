@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 export const TESTNET_GENESIS =
     '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
 
+/** Baron's (owner's) Concordium TESTNET account. Public address only, shared by Baron 23 Nov 2026. */
+export const OWNER_ACCOUNT_DEFAULT = '394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ';
+
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function env(name: string, fallback?: string): string | undefined {
@@ -30,6 +33,7 @@ export interface AgentConfig {
     registrySubindex: number;
     cis8Index: number;
     mcpUrl: string;
+    walletProxyUrl: string;
     agentAccountAddress?: string;
     agentKeyFile?: string;
     ownerAccountAddress?: string;
@@ -57,8 +61,9 @@ export function loadConfig(): AgentConfig {
         registrySubindex: intEnv('AGENT_REGISTRY_SUBINDEX', 0),
         cis8Index: intEnv('CIS8_REGISTRY_INDEX', 12801),
         mcpUrl: env('AGENT_REGISTRY_MCP_URL', 'https://agent-registry-mcp.concordium.com/mcp')!,
+        walletProxyUrl: env('WALLET_PROXY_URL', 'https://wallet-proxy.testnet.concordium.com')!,
         agentAccountAddress: env('AGENT_ACCOUNT_ADDRESS'),
         agentKeyFile: agentKeyFile ? path.resolve(agentKeyFile) : undefined,
-        ownerAccountAddress: env('OWNER_ACCOUNT_ADDRESS'),
+        ownerAccountAddress: env('OWNER_ACCOUNT_ADDRESS', OWNER_ACCOUNT_DEFAULT),
     };
 }

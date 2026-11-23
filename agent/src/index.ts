@@ -1,6 +1,7 @@
 import { loadConfig } from './config.js';
 import { assertTestnet, createClient, getAccountSummary, getRegistryInstance } from './chain.js';
 import { RegistryMcp } from './mcp.js';
+import { WalletProxy } from './walletProxy.js';
 
 /**
  * RentSphere Verified Rent Agent: CLI entrypoint (skeleton).
@@ -24,6 +25,21 @@ async function doctor() {
         await mcp.close();
     }
 
+    // HTTPS (port 443) path: works even where gRPC port 20000 is blocked.
+    const wp = WalletProxy.fromConfig(cfg);
+    console.log('wallet-proxy:', JSON.stringify(await wp.health()));
+    if (cfg.ownerAccountAddress) {
+        console.log('owner account (wallet-proxy):', JSON.stringify(await wp.accountSummary(cfg.ownerAccountAddress)));
+    }
+    if (cfg.agentAccountAddress) {
+        console.log('agent account (wallet-proxy):', JSON.stringify(await wp.accountSummary(cfg.agentAccountAddress)));
+    }
+
+    // gRPC path (port 20000). Optional: skipped with SKIP_GRPC=1 on machines that block the port.
+    if (process.env.SKIP_GRPC === '1') {
+        console.log('gRPC: skipped (SKIP_GRPC=1)');
+        return;
+    }
     const client = createClient(cfg);
     try {
         console.log('node:', JSON.stringify(await assertTestnet(client, cfg)));
@@ -35,6 +51,7 @@ async function doctor() {
         }
     } catch (err) {
         console.error(`gRPC ${cfg.grpcHost}:${cfg.grpcPort} check failed:`, (err as Error).message);
+        console.error('If this machine blocks port 20000, re-run with SKIP_GRPC=1 (wallet-proxy + MCP still work).');
         process.exitCode = 1;
     }
 }

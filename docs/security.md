@@ -25,6 +25,6 @@ The MCP `build_*` tools only return **sign-ready payloads**. The bot can prepare
 
 ## Not done yet (on purpose)
 
-- No keys or wallets have been created. That waits for Baron's testnet wallet (planned 19 Nov).
+- Baron's testnet owner account exists (public address `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ`, shared 23 Nov). No agent account or agent key has been created. Nothing key-related is on the box.
 - Key file location on the box: **to be decided** (proposal: a `chmod 700` directory outside the repo, for example `~/.rentsphere-agent/`, with the key file `chmod 600`).
 - If the key ever leaks: it only holds test CCD. Stop the agent, move any remaining test CCD, make a new agent account, and update the agent wallet via `setAgentWallet` (owner-signed).
