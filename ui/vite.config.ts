@@ -7,5 +7,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Local dev: the Rent Agent runs with `cd agent && npm run rent:server`
+    proxy: { '/api': { target: 'http://localhost:8402', rewrite: (p) => p.replace(/^\/api/, '') } },
   },
 })

@@ -13,7 +13,8 @@ import { buildRentPaymentRequest } from '../src/payments/request.js';
 import { createRentServer } from '../src/payments/server.js';
 import { RentStore } from '../src/payments/store.js';
 import type { ChainReader } from '../src/payments/verify.js';
-import { buildTenantRentPayment, checkSignedRentTransfer, decodePaymentHeader, decodeTxJsonMemo, encodePaymentHeader, rentX402Requirements } from '../src/payments/x402.js';
+import { buildTenantRentPayment } from '../src/payments/x402-tenant.js';
+import { checkSignedRentTransfer, decodePaymentHeader, decodeTxJsonMemo, encodePaymentHeader, rentX402Requirements } from '../src/payments/x402.js';
 
 const TENANT = '394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ';
 const LANDLORD = '3v1JUB1R1JLFtcKvHqD9QFqe2NXeBF53tp69FLPHYipTjNgLrV';

@@ -149,6 +149,9 @@ export class RentFlow {
         const late = new Date(req.requirements.extra.expiresAt) < now;
         const verification = await verifyRentPayment(req, txHash, this.chain);
         const tenant = req.requirements.extra.tenantAccount;
+        if (!verification.ok && verification.status && verification.status !== 'finalized') {
+            return { verification }; // still pending on chain: the client retries; nothing to audit yet
+        }
         if (!verification.ok) {
             this.audit.append('payment_rejected', tenant, { txHash, reasons: verification.reasons, observed: verification.observed }, requestId);
             return { verification };

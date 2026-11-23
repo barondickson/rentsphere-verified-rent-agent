@@ -13,7 +13,8 @@
 import fs from 'node:fs';
 import { buildAccountSigner, parseWallet } from '@concordium/web-sdk';
 import type { X402Requirements } from '../src/payments/facilitator.js';
-import { buildTenantRentPayment, encodePaymentHeader } from '../src/payments/x402.js';
+import { encodePaymentHeader } from '../src/payments/x402.js';
+import { buildTenantRentPayment } from '../src/payments/x402-tenant.js';
 import { WalletProxy } from '../src/walletProxy.js';
 
 const args = process.argv.slice(2);

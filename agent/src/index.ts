@@ -6,7 +6,8 @@ import path from 'node:path';
 import { AuditLog } from './payments/audit.js';
 import { RentFlow, type BadgeVerdict } from './payments/flow.js';
 import { limitsFromEnv } from './payments/limits.js';
-import { createRentServer } from './payments/server.js';
+import { buildRentApp } from './app.js';
+import http from 'node:http';
 import { RentStore } from './payments/store.js';
 import { FacilitatorClient } from './payments/facilitator.js';
 import { x402Check } from './x402Check.js';
@@ -140,11 +141,11 @@ async function rentSettle(requestId?: string, txHash?: string) {
 /** npm run rent:server  (PORT, default 8402) */
 async function rentServer() {
     const cfg = loadConfig();
-    const { flow, store } = await makeFlow(cfg);
+    const { flow, handler } = buildRentApp(cfg);
     const port = Number(process.env.PORT ?? 8402);
-    createRentServer(flow, store).listen(port, () => {
+    http.createServer((req, res) => { void handler(req, res); }).listen(port, () => {
         console.log(`x402 rent endpoint (testnet) on http://localhost:${port}/rent/<requestId>`);
-        console.log(flow.x402 ? `payments: x402 v2 via hosted facilitator ${cfg.x402.facilitatorUrl} (sponsored, tenant pays no fee)` : 'payments: legacy self-verify (no CONCORDIUM_X402_FACILITATOR_KEY set)');
+        console.log(flow.x402 ? `x402 v2 via hosted facilitator ${cfg.x402.facilitatorUrl} enabled for agent clients; wallet popups use the plain transfer path` : 'x402 facilitator: not configured (no CONCORDIUM_X402_FACILITATOR_KEY)');
     });
 }
 

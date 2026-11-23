@@ -50,7 +50,7 @@ Note: the facilitator remembers failed **settlements** per sender + nonce (`prev
 
 ```bash
 cd agent
-npm test                                     # 14 tests: memo, limits, request, badge gate, verify, x402 endpoint
+npm test                                     # 18 tests: memo, limits, request, badge gate, verify, x402 endpoint
 RENT_LANDLORD_ALLOWLIST=<landlord> npm run rent:request -- --tenant <addr> --landlord <addr> --ccd 250 --flat 3B --period 2026-12 [--badge <token address>]
 npm run rent:server                          # http://localhost:8402/rent/<requestId>
 npm run rent:settle -- <requestId> <txHash>  # verify + receipt without the HTTP layer
@@ -79,8 +79,7 @@ const txHash = await provider.sendTransaction(
 
 ## Not done yet
 
-- UI wiring (Pay rent button, wallet call, receipt screen).
-- Browser Wallet signing of the sponsored v1 transfer in the UI (the agent side and the facilitator are live).
+- Fee sponsorship for wallet-popup payments: Concordium wallets only sign sponsor-first and submit themselves, so they cannot feed the x402 facilitator; see [pay-rent-ui.md](pay-rent-ui.md). The UI pay flow (plain transfer + on-chain verification) is live.
 - Tenant 18+ Verify and Access proof as a precondition (Verify and Pay).
 - Paying in a PLT (EU demo stablecoin) instead of CCD.
 - On-chain anchor of the audit head hash.

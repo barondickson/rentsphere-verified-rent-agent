@@ -3,7 +3,8 @@ import { AccountAddress, buildBasicAccountSigner } from '@concordium/web-sdk';
 import type { AgentConfig } from './config.js';
 import { FacilitatorClient } from './payments/facilitator.js';
 import { buildRentPaymentRequest } from './payments/request.js';
-import { buildTenantRentPayment, rentX402Requirements } from './payments/x402.js';
+import { rentX402Requirements } from './payments/x402.js';
+import { buildTenantRentPayment } from './payments/x402-tenant.js';
 import { WalletProxy } from './walletProxy.js';
 
 /**

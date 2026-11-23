@@ -3,56 +3,91 @@ import type { RentFlow } from './flow.js';
 import type { RentStore } from './store.js';
 import type { X402PaymentPayload } from './facilitator.js';
 import type { RentPaymentPayload } from './types.js';
+import { signRequestToken, verifyRequestToken } from './token.js';
 import { decodePaymentHeader, encodePaymentHeader } from './x402.js';
 
 /**
- * x402 rent endpoint (testnet).
- *   GET /rent/:requestId
+ * x402 rent endpoint (testnet). Paths work with or without an `/api` prefix (Vercel functions).
+ *   POST /rent  {tenant, landlord, ccd, flat, period, badge?}  -> creates a rent request (limits + badge gate);
+ *        returns { request, token } (token = HMAC-signed request for stateless hosting, if RENT_TOKEN_SECRET set)
+ *   GET  /rent/:requestId [?t=<token>]
  *       -> 402. With the hosted facilitator configured: x402 v2 body + PAYMENT-REQUIRED header, `accepts[0]` is
- *          a sponsored CCD transfer (extra.feePayer = facilitator). Also returns the legacy `walletTransaction`.
- *   GET /rent/:requestId + PAYMENT-SIGNATURE (or X-PAYMENT) carrying an x402 v2 payload with `signedTransaction`
+ *          a sponsored CCD transfer (extra.feePayer = facilitator). Always includes `walletTransaction`, the plain
+ *          TransferWithMemo a Concordium wallet popup can sign and send.
+ *   GET  /rent/:requestId + PAYMENT-SIGNATURE (or X-PAYMENT) carrying an x402 v2 payload with `signedTransaction`
  *       -> RentSphere checks, facilitator /verify then /settle; 200 + receipt + PAYMENT-RESPONSE, or 402 with reasons.
- *   GET /rent/:requestId + X-PAYMENT carrying the legacy v1 `{ payload: { requestId, txHash, payer } }`
- *       -> the agent verifies an already-submitted transfer itself over the wallet-proxy (fallback path).
- *   GET /health
- * Requests are created by the agent (CLI `rent-request` or the UI backend), not by this endpoint.
+ *   GET  /rent/:requestId + X-PAYMENT carrying v1 `{ payload: { requestId, txHash, payer } }`
+ *       -> the tenant's wallet already submitted the transfer; the agent verifies it on chain (wallet-proxy).
+ *   GET  /health
  */
-export function createRentServer(flow: RentFlow, store: RentStore) {
-    return http.createServer(async (req, res) => {
+export interface RentHandlerOptions { tokenSecret?: string }
+
+export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHandlerOptions = {}) {
+    return async (req: http.IncomingMessage, res: http.ServerResponse) => {
         const cors = {
             'access-control-allow-origin': '*',
-            'access-control-allow-headers': 'payment-signature, x-payment, content-type',
+            'access-control-allow-methods': 'GET, POST, OPTIONS',
+            'access-control-allow-headers': 'payment-signature, x-payment, x-rent-token, content-type',
             'access-control-expose-headers': 'payment-required, payment-response, x-payment-response',
         };
         if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
         const send = (code: number, body: unknown, headers: Record<string, string> = {}) => {
-            res.writeHead(code, {
-                'content-type': 'application/json',
-                ...cors,
-                ...headers,
-            });
+            res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors, ...headers });
             res.end(JSON.stringify(body, null, 2));
         };
         try {
             const url = new URL(req.url ?? '/', 'http://localhost');
-            if (url.pathname === '/health') return send(200, { ok: true, network: 'testnet', x402Facilitator: Boolean(flow.x402) });
-            const m = url.pathname.match(/^\/rent\/(rr_[0-9a-f]{12})$/);
+            const pathname = url.pathname.replace(/^\/api(?=\/)/, '');
+            if (pathname === '/health') {
+                return send(200, { ok: true, network: 'testnet', x402Facilitator: Boolean(flow.x402), feePayer: flow.x402 ? await flow.x402.facilitator.feePayer(flow.x402.network) : null });
+            }
+
+            if (pathname === '/rent' && req.method === 'POST') {
+                const body = await readJson(req);
+                const ccd = Number(body.ccd);
+                if (!Number.isFinite(ccd) || ccd <= 0) return send(400, { error: 'ccd must be a positive number' });
+                let r;
+                try {
+                    r = await flow.createRequest({
+                        tenantAccount: String(body.tenant ?? ''), landlordAccount: String(body.landlord ?? ''),
+                        amountMicroCcd: BigInt(Math.round(ccd * 1_000_000)), flat: String(body.flat ?? ''), period: String(body.period ?? ''),
+                        landlordBadge: body.badge ? String(body.badge) : undefined,
+                    });
+                } catch (err) {
+                    return send(400, { error: (err as Error).message });
+                }
+                if (!r.ok) return send(422, { ok: false, reasons: r.reasons });
+                return send(201, { ok: true, request: r.request, token: opts.tokenSecret ? signRequestToken(r.request, opts.tokenSecret) : undefined });
+            }
+
+            const m = pathname.match(/^\/rent\/(rr_[0-9a-f]{12})$/);
             if (!m || req.method !== 'GET') return send(404, { error: 'not found' });
             const requestId = m[1];
+            // Stateless hosting: rehydrate the request from its signed token if this instance has not seen it.
+            const token = url.searchParams.get('t') ?? (req.headers['x-rent-token'] as string | undefined);
+            if (token && opts.tokenSecret && !store.getRequest(requestId)) {
+                const fromToken = verifyRequestToken(token, opts.tokenSecret);
+                if (!fromToken || fromToken.requirements.extra.requestId !== requestId) return send(400, { error: 'invalid rent request token' });
+                store.saveRequest(fromToken);
+            }
             const pr = store.getRequest(requestId);
             if (!pr) return send(404, { error: 'unknown rent request' });
 
             const paymentRequired = async (error: string, extra: Record<string, unknown> = {}) => {
                 if (flow.x402) {
                     const accepts = [await flow.x402Requirements(requestId)];
-                    const body = { x402Version: 2, error, resource: { url: pr.requirements.resource, description: pr.requirements.description, mimeType: 'application/json' }, accepts, walletTransaction: pr.walletTransaction, ...extra };
+                    const body = { x402Version: 2, error, resource: { url: pr.requirements.resource, description: pr.requirements.description, mimeType: 'application/json' }, accepts, legacy: pr.requirements, walletTransaction: pr.walletTransaction, ...extra };
                     return send(402, body, { 'payment-required': encodePaymentHeader({ x402Version: 2, error, resource: body.resource, accepts }) });
                 }
-                return send(402, { x402Version: 1, error, accepts: [pr.requirements], walletTransaction: pr.walletTransaction, ...extra });
+                return send(402, { x402Version: 1, error, accepts: [pr.requirements], legacy: pr.requirements, walletTransaction: pr.walletTransaction, ...extra });
             };
 
+            const receipt0 = store.getReceipt(requestId);
             const header = req.headers['payment-signature'] ?? req.headers['x-payment'];
-            if (!header || Array.isArray(header)) return paymentRequired('Payment required');
+            if (!header || Array.isArray(header)) {
+                if (receipt0) return send(200, { status: 'rent paid', receipt: receipt0 });
+                return paymentRequired('Payment required');
+            }
 
             let decoded: unknown;
             try { decoded = decodePaymentHeader(header); } catch { return send(400, { error: 'payment header must be base64 JSON' }); }
@@ -66,18 +101,33 @@ export function createRentServer(flow: RentFlow, store: RentStore) {
                 return send(200, { status: 'rent paid', receipt }, { 'payment-response': pres, 'x-payment-response': pres });
             }
 
-            // Legacy v1: tenant already submitted the transfer; agent verifies it on chain itself.
+            // Wallet-submitted transfer: the agent verifies it on chain itself.
             const payload = decoded as RentPaymentPayload;
             if (payload.payload?.requestId !== requestId) return send(400, { error: 'X-PAYMENT is for another request' });
             if (payload.payload.payer !== pr.requirements.extra.tenantAccount) return send(400, { error: 'payer is not the tenant on the request' });
             const { verification, receipt } = await flow.settle(requestId, payload.payload.txHash);
             if (!verification.ok || !receipt) {
-                return send(402, { x402Version: 1, error: 'Payment not accepted', reasons: verification.reasons, accepts: [pr.requirements] });
+                return send(402, { x402Version: 1, error: 'Payment not accepted', reasons: verification.reasons, status: verification.status ?? null, accepts: [pr.requirements] });
             }
             const xpr = encodePaymentHeader({ success: true, txHash: receipt.txHash, network: 'concordium:testnet' });
             return send(200, { status: 'rent paid', receipt }, { 'x-payment-response': xpr });
         } catch (err) {
             return send(500, { error: (err as Error).message });
         }
-    });
+    };
+}
+
+async function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+    const pre = (req as unknown as { body?: unknown }).body; // Vercel may pre-parse the body
+    if (pre && typeof pre === 'object') return pre as Record<string, unknown>;
+    if (typeof pre === 'string') return JSON.parse(pre || '{}');
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const c of req) { size += (c as Buffer).length; if (size > 16_384) throw new Error('body too large'); chunks.push(c as Buffer); }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+}
+
+export function createRentServer(flow: RentFlow, store: RentStore, opts: RentHandlerOptions = {}) {
+    const handler = createRentHandler(flow, store, opts);
+    return http.createServer((req, res) => { void handler(req, res); });
 }

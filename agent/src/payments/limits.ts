@@ -6,7 +6,7 @@
 export interface RentLimits {
     maxPerPaymentMicroCcd: bigint;
     maxPerDayMicroCcd: bigint;
-    landlordAllowList: Set<string>; // verified landlord accounts
+    landlordAllowList: Set<string>; // verified landlord accounts; '*' = any landlord (testnet demo only)
 }
 
 export function limitsFromEnv(env: NodeJS.ProcessEnv = process.env): RentLimits {
@@ -28,7 +28,7 @@ export function checkLimits(
 ): LimitCheck {
     const reasons: string[] = [];
     if (amount <= 0n) reasons.push('amount must be positive');
-    if (!limits.landlordAllowList.has(landlord)) reasons.push('landlord is not on the RentSphere allow list');
+    if (!limits.landlordAllowList.has(landlord) && !limits.landlordAllowList.has('*')) reasons.push('landlord is not on the RentSphere allow list');
     if (amount > limits.maxPerPaymentMicroCcd) reasons.push('amount is over the per-payment limit (RentSphere limit, not an on-chain lock)');
     if (alreadyPaidTodayByTenant + amount > limits.maxPerDayMicroCcd) reasons.push('amount would exceed the daily limit (RentSphere limit, not an on-chain lock)');
     return { ok: reasons.length === 0, reasons };

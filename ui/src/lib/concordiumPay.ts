@@ -1,0 +1,102 @@
+import { detectConcordiumProvider, type WalletApi } from '@concordium/browser-wallet-api-helpers';
+import { AccountAddress, AccountTransactionType, CcdAmount, DataBlob } from '@concordium/web-sdk';
+
+/** Concordium testnet genesis hash; the wallet must be on this chain. */
+export const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
+export const EXPLORER_TX = 'https://ccdexplorer.io/testnet/transaction/';
+const API = (import.meta.env.VITE_RENT_API as string | undefined) ?? '/api';
+
+export interface WalletTransaction {
+  accountAddress: string;
+  type: 'TransferWithMemo';
+  payload: { amount: string; toAddress: string; memoCborHex: string };
+}
+export interface RentRequirements {
+  maxAmountRequired: string;
+  payTo: string;
+  resource: string;
+  description: string;
+  extra: { requestId: string; tenantAccount: string; flat: string; period: string; memo: string; expiresAt: string };
+}
+export interface PaymentTerms {
+  x402Version: number;
+  legacy: RentRequirements;
+  walletTransaction: WalletTransaction;
+  accepts: Array<{ network?: string; extra?: { feePayer?: string } }>;
+  reasons?: string[];
+}
+export interface RentReceipt {
+  receiptId: string; requestId: string; txHash: string; tenantAccount: string; landlordAccount: string;
+  amount: string; flat: string; period: string; memo: string; paidAt: string; explorerUrl: string; auditEntryHash: string; settledBy?: string;
+}
+
+let provider: WalletApi | undefined;
+
+export async function connectWallet(): Promise<{ account: string; chainOk: boolean; chain?: string }> {
+  provider = await detectConcordiumProvider(3000).catch(() => {
+    throw new Error('Concordium Browser Wallet not found. Install it (Chrome Web Store: "Concordium Wallet"), switch it to Testnet, then reload.');
+  });
+  const account = await provider.connect();
+  if (!account) throw new Error('No account was shared by the wallet.');
+  const chain = await provider.getSelectedChain();
+  return { account, chain, chainOk: chain === TESTNET_GENESIS };
+}
+
+export function onWalletChange(cb: (account?: string) => void) {
+  provider?.on('accountChanged', (a: string) => cb(a));
+  provider?.on('accountDisconnected', () => cb(undefined));
+}
+
+async function json<T>(res: Response): Promise<T> {
+  const body = await res.json().catch(() => ({}));
+  return body as T;
+}
+
+export async function createRentRequest(input: { tenant: string; landlord: string; ccd: number; flat: string; period: string }) {
+  const res = await fetch(`${API}/rent`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) });
+  const body = await json<{ ok?: boolean; request?: { requirements: RentRequirements }; token?: string; reasons?: string[]; error?: string }>(res);
+  if (!res.ok || !body.request) throw new Error(body.reasons?.join('; ') ?? body.error ?? `HTTP ${res.status}`);
+  return { requestId: body.request.requirements.extra.requestId, token: body.token };
+}
+
+const rentUrl = (id: string, token?: string) => `${API}/rent/${id}${token ? `?t=${encodeURIComponent(token)}` : ''}`;
+
+/** GET the x402 endpoint: 402 + payment terms (or 200 if already paid). */
+export async function getPaymentTerms(id: string, token?: string): Promise<{ terms?: PaymentTerms; receipt?: RentReceipt }> {
+  const res = await fetch(rentUrl(id, token));
+  if (res.status === 200) return { receipt: (await json<{ receipt: RentReceipt }>(res)).receipt };
+  if (res.status !== 402) throw new Error((await json<{ error?: string }>(res)).error ?? `HTTP ${res.status}`);
+  return { terms: await json<PaymentTerms>(res) };
+}
+
+const hexToBuffer = (hex: string) => Uint8Array.from(hex.match(/../g)!.map((h) => parseInt(h, 16))).buffer;
+
+/** Opens the wallet popup: the tenant reviews and signs the TransferWithMemo; the wallet submits it. */
+export async function payWithWallet(tx: WalletTransaction): Promise<string> {
+  if (!provider) throw new Error('Connect your wallet first.');
+  return provider.sendTransaction(AccountAddress.fromBase58(tx.accountAddress), AccountTransactionType.TransferWithMemo, {
+    amount: CcdAmount.fromMicroCcd(BigInt(tx.payload.amount)),
+    toAddress: AccountAddress.fromBase58(tx.payload.toAddress),
+    memo: new DataBlob(hexToBuffer(tx.payload.memoCborHex)),
+  });
+}
+
+/** Sends the payment proof (X-PAYMENT) until the agent sees the transfer finalized and issues the receipt. */
+export async function submitPaymentProof(id: string, token: string | undefined, txHash: string, payer: string, onStatus: (s: string) => void): Promise<RentReceipt> {
+  const xPayment = btoa(JSON.stringify({ x402Version: 1, scheme: 'exact', network: 'concordium:testnet', payload: { requestId: id, txHash, payer } }));
+  for (let i = 0; i < 40; i++) {
+    const res = await fetch(rentUrl(id, token), { headers: { 'x-payment': xPayment } });
+    const body = await json<{ receipt?: RentReceipt; reasons?: string[]; error?: string }>(res);
+    if (res.status === 200 && body.receipt) return body.receipt;
+    const reasons = body.reasons ?? [body.error ?? `HTTP ${res.status}`];
+    const pending = reasons.length === 1 && /not finalized|absent|received|committed/.test(reasons[0]);
+    if (!pending) throw new Error(reasons.join('; '));
+    onStatus(reasons[0]);
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw new Error('Timed out waiting for finalization. Your transfer may still finalize; reopen this page to check.');
+}
+
+export async function health(): Promise<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null } | undefined> {
+  try { const r = await fetch(`${API}/health`); return r.ok ? await r.json() : undefined; } catch { return undefined; }
+}

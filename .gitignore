@@ -31,3 +31,6 @@ coverage/
 
 # Agent runtime data (requests, receipts, audit log)
 .data/
+
+# Rebuildable Vercel bundle (scripts/build-vercel.sh)
+vercel-deploy/
