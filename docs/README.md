@@ -15,6 +15,7 @@
 - [security.md](security.md): signing model and key handling
 - [path-to-production.md](path-to-production.md): mainnet plan (submission item)
 - [agent-registration.md](agent-registration.md): owner-signed testnet registration steps
+- [payment-flow.md](payment-flow.md): tenant-signed x402-style rent payment, receipt and audit log
 - [connectivity.md](connectivity.md): reaching testnet when gRPC port 20000 is blocked
 
 ## Key references

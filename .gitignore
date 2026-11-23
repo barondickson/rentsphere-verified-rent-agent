@@ -28,3 +28,6 @@ build/
 .vscode/*
 !.vscode/extensions.json
 coverage/
+
+# Agent runtime data (requests, receipts, audit log)
+.data/

@@ -51,10 +51,10 @@ In her words, build it "so it can be easily replaced by locks":
 
 | Building block | RentSphere use | Status (23 Nov) |
 |---|---|---|
-| Separate small-balance agent account | Rent Agent's own testnet account, test CCD only (docs/security.md) | Not created yet. Key handling still to be agreed |
-| Spend limits in our code | Max per payment, max per day, labelled "RentSphere limits, not Protocol-Level Locks" | Not built (`agent/src/limits.ts` planned) |
+| No agent-held key (Baron's decision, 23 Nov) | Stronger than Doris's stand-in: the agent has no account or key at all. The tenant signs every rent payment in their own wallet, so a hacked agent can't move money | Built into the payment skeleton (docs/payment-flow.md) |
+| Spend limits in our code | Max per payment, max per day, labelled "RentSphere limits, not Protocol-Level Locks" | Skeleton built 23 Nov (`agent/src/payments/limits.ts`) |
 | Recipient allow list | Only verified landlords whose agent badge is Active | Not built. Badge check exists (read-only) |
-| Audit log (Art. 12 style) | Who approved, tenant proof result (yes/no + record ID), landlord badge result, amount, tx hash, errors, overrides | Not built |
+| Audit log (Art. 12 style) | Who approved, tenant proof result (yes/no + record ID), landlord badge result, amount, tx hash, errors, overrides | Skeleton built 23 Nov (`agent/src/payments/audit.ts`, hash-chained) |
 | Hash on chain, data off chain | Log entry + nonce stays in our store; SHA-256 goes on chain with `registerData`; receipt links to it | Not built |
 | Locks later | Swap our limits and allow list for a Lock when they ship (owner funds, agent gets "send" only) | Roadmap, said honestly |
 
@@ -71,16 +71,14 @@ In her words, build it "so it can be easily replaced by locks":
 ## 5. Judge Q&A prep (answers in Baron's words)
 
 - **"Are your limits on-chain?"** Not yet. Concordium's Locks aren't live. Today the limits are in our code and labelled that way. The design matches Locks, so when they ship, the agent gets only the "send" permission and the chain enforces the cap.
-- **"What happens if the agent is hacked?"** Its account holds only a small test balance, it can only pay allow-listed landlords, and the badge can be revoked by the owner. With Locks, the owner can also cancel and get funds back.
+- **"What happens if the agent is hacked?"** It can't move money: it holds no key. Every rent payment is approved by the tenant in their own wallet. The agent only prepares and checks payments, and the owner can revoke its badge.
 - **"How do you handle the EU AI Act?"** We log every decision and payment, who approved it, and every error or override, and keep it at least six months. Only a hash goes on chain, so we can delete personal data and still prove the log is real.
 - **"Is personal data on the blockchain?"** No. Only yes/no results, record IDs, and hashes. That also fits Nigeria's data-protection law.
 - **"Is RentSphere audited?"** No. CertiK audited the Concordium chain itself, not our app.
 
 ## 6. What's next
 
-- Bot builds `limits.ts` (per payment, per day, allow list) with honest labels.
-- Bot builds the audit log and the `registerData` hash anchor, then adds both links to the receipt.
-- Agree how the agent's own testnet account and its key are handled (Baron's call, see docs/security.md).
+- Done 23 Nov: `limits.ts` and the hash-chained audit log. Next: the `registerData` anchor of the audit head hash.
 - Watch the W4 recording (58 min) so you can explain sections 2a, 2c and 2d without notes.
 
 ## Sources

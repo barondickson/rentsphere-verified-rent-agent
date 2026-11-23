@@ -2,6 +2,12 @@ import { loadConfig } from './config.js';
 import { assertTestnet, createClient, getAccountSummary, getRegistryInstance } from './chain.js';
 import { RegistryMcp } from './mcp.js';
 import { WalletProxy } from './walletProxy.js';
+import path from 'node:path';
+import { AuditLog } from './payments/audit.js';
+import { RentFlow, type BadgeVerdict } from './payments/flow.js';
+import { limitsFromEnv } from './payments/limits.js';
+import { createRentServer } from './payments/server.js';
+import { RentStore } from './payments/store.js';
 
 /**
  * RentSphere Verified Rent Agent: CLI entrypoint (skeleton).
@@ -9,7 +15,12 @@ import { WalletProxy } from './walletProxy.js';
  *   npm run doctor            read-only health check: testnet node, registry contract, MCP server, agent account
  *   npm run check-badge <id>  check a counterparty's Verified by Concordium badge via MCP (testnet)
  *
- * This skeleton sends NO transactions.
+ *   npm run rent:request -- ...  build a tenant-signed rent payment request (limits + landlord badge gate)
+ *   npm run rent:settle -- <requestId> <txHash>   verify the tenant's finalized transfer, issue receipt + audit
+ *   npm run rent:server       x402-style rent endpoint (402 -> X-PAYMENT -> 200 + receipt)
+ *   npm run audit:verify      recheck the audit log hash chain
+ *
+ * The agent holds NO payment key and sends NO transactions. Tenants sign in their own wallet.
  */
 async function doctor() {
     const cfg = loadConfig();
@@ -31,9 +42,6 @@ async function doctor() {
     if (cfg.ownerAccountAddress) {
         console.log('owner account (wallet-proxy):', JSON.stringify(await wp.accountSummary(cfg.ownerAccountAddress)));
     }
-    if (cfg.agentAccountAddress) {
-        console.log('agent account (wallet-proxy):', JSON.stringify(await wp.accountSummary(cfg.agentAccountAddress)));
-    }
 
     // gRPC path (port 20000). Optional: skipped with SKIP_GRPC=1 on machines that block the port.
     if (process.env.SKIP_GRPC === '1') {
@@ -44,10 +52,8 @@ async function doctor() {
     try {
         console.log('node:', JSON.stringify(await assertTestnet(client, cfg)));
         console.log('registry:', JSON.stringify(await getRegistryInstance(client, cfg)));
-        if (cfg.agentAccountAddress) {
-            console.log('agent account:', JSON.stringify(await getAccountSummary(client, cfg.agentAccountAddress)));
-        } else {
-            console.log('agent account: AGENT_ACCOUNT_ADDRESS not set yet');
+        if (cfg.ownerAccountAddress) {
+            console.log('owner account (gRPC):', JSON.stringify(await getAccountSummary(client, cfg.ownerAccountAddress)));
         }
     } catch (err) {
         console.error(`gRPC ${cfg.grpcHost}:${cfg.grpcPort} check failed:`, (err as Error).message);
@@ -68,8 +74,79 @@ async function checkBadge(id: string | undefined) {
     }
 }
 
-const [cmd, arg] = process.argv.slice(2);
-const run = cmd === 'check-badge' ? checkBadge(arg) : doctor();
+function flag(args: string[], name: string): string | undefined {
+    const i = args.indexOf(`--${name}`);
+    return i >= 0 ? args[i + 1] : undefined;
+}
+
+async function makeFlow(cfg: ReturnType<typeof loadConfig>) {
+    const store = new RentStore(cfg.dataDir);
+    const audit = new AuditLog(path.join(cfg.dataDir, 'audit.jsonl'));
+    const mcp = new RegistryMcp(cfg);
+    await mcp.connect();
+    const badges = { checkBadge: (id: string) => mcp.checkBadge(id) as Promise<BadgeVerdict> };
+    return { flow: new RentFlow(store, audit, limitsFromEnv(), WalletProxy.fromConfig(cfg), badges), store, audit, mcp };
+}
+
+/** npm run rent:request -- --tenant <addr> --landlord <addr> --ccd 250 --flat "3B" --period 2026-12 [--badge <token address>] */
+async function rentRequest(args: string[]) {
+    const cfg = loadConfig();
+    const { flow, mcp } = await makeFlow(cfg);
+    try {
+        const ccd = Number(flag(args, 'ccd'));
+        if (!Number.isFinite(ccd) || ccd <= 0) throw new Error('--ccd must be a positive number');
+        const r = await flow.createRequest({
+            tenantAccount: flag(args, 'tenant') ?? '',
+            landlordAccount: flag(args, 'landlord') ?? '',
+            amountMicroCcd: BigInt(Math.round(ccd * 1_000_000)),
+            flat: flag(args, 'flat') ?? '',
+            period: flag(args, 'period') ?? '',
+            landlordBadge: flag(args, 'badge'),
+        });
+        console.log(JSON.stringify(r, null, 2));
+        if (!r.ok) process.exitCode = 2;
+    } finally {
+        await mcp.close();
+    }
+}
+
+/** npm run rent:settle -- <requestId> <txHash> */
+async function rentSettle(requestId?: string, txHash?: string) {
+    if (!requestId || !txHash) throw new Error('usage: npm run rent:settle -- <requestId> <txHash>');
+    const cfg = loadConfig();
+    const { flow, mcp } = await makeFlow(cfg);
+    try {
+        const r = await flow.settle(requestId, txHash);
+        console.log(JSON.stringify(r, null, 2));
+        if (!r.verification.ok) process.exitCode = 2;
+    } finally {
+        await mcp.close();
+    }
+}
+
+/** npm run rent:server  (PORT, default 8402) */
+async function rentServer() {
+    const cfg = loadConfig();
+    const { flow, store } = await makeFlow(cfg);
+    const port = Number(process.env.PORT ?? 8402);
+    createRentServer(flow, store).listen(port, () => console.log(`x402 rent endpoint (testnet) on http://localhost:${port}/rent/<requestId>`));
+}
+
+function auditVerify() {
+    const cfg = loadConfig();
+    const audit = new AuditLog(path.join(cfg.dataDir, 'audit.jsonl'));
+    console.log(JSON.stringify({ entries: audit.entries().length, ...audit.verifyChain() }));
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+const arg = rest[0];
+const run =
+    cmd === 'check-badge' ? checkBadge(arg)
+    : cmd === 'rent-request' ? rentRequest(rest)
+    : cmd === 'rent-settle' ? rentSettle(rest[0], rest[1])
+    : cmd === 'rent-server' ? rentServer()
+    : cmd === 'audit-verify' ? Promise.resolve(auditVerify())
+    : doctor();
 run.catch((err) => {
     console.error((err as Error).message);
     process.exit(1);

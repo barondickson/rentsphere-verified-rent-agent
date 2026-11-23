@@ -51,7 +51,42 @@ export class WalletProxy {
         };
     }
 
+    /** status: absent | received | committed | finalized. For transfers also sender, to, amount, outcome. */
     submissionStatus(txHash: string) {
-        return this.get<{ status: string; outcomes?: unknown }>(`/v0/submissionStatus/${encodeURIComponent(txHash)}`);
+        return this.get<SubmissionStatus>(`/v0/submissionStatus/${encodeURIComponent(txHash)}`);
     }
+
+    /** Finds one transaction in an account's history (gives the memo, which submissionStatus does not). */
+    async findAccountTransaction(address: string, txHash: string): Promise<AccountTransaction | undefined> {
+        const r = await this.get<{ transactions: AccountTransaction[] }>(
+            `/v0/accTransactions/${encodeURIComponent(address)}?limit=1000&order=d`,
+        );
+        return r.transactions.find((t) => t.transactionHash === txHash);
+    }
+}
+
+export interface SubmissionStatus {
+    status: 'absent' | 'received' | 'committed' | 'finalized' | string;
+    outcome?: 'success' | 'reject' | 'ambiguous' | string;
+    sender?: string;
+    to?: string;
+    amount?: string;
+    cost?: string;
+    blockHashes?: string[];
+    transactionHash?: string;
+}
+
+export interface AccountTransaction {
+    transactionHash: string;
+    blockHash: string;
+    blockTime: number;
+    details: {
+        type: string;
+        outcome: string;
+        transferSource?: string;
+        transferDestination?: string;
+        transferAmount?: string;
+        memo?: string;
+        description?: string;
+    };
 }

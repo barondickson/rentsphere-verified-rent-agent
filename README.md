@@ -12,7 +12,7 @@ RentSphere Verified Rent Agent pays rent only between verified people.
 - **Landlords** prove they control a verified Concordium account.
 - **The Rent Agent** is registered in the **Concordium Agent Registry** (CIS-8004) with a **Verified by Concordium badge**, under the verified account of an accountable owner.
 - **Before paying**, the Rent Agent checks the landlord agent's badge over Concordium's **hosted Agent Registry MCP server** and refuses to deal if it is not Active or its Agent Card hash does not match.
-- **Rent is paid** with x402 on Concordium testnet, with sponsored transactions so tenants pay no fees. Every payment leaves a receipt and an audit record you can check on CCDExplorer.
+- **Rent is paid** with an x402-style flow on Concordium testnet. The agent builds the payment request, the **tenant signs it in their own Concordium wallet** (the agent holds no payment key), and the agent verifies the finalized transfer on chain. Every payment leaves a receipt and an audit record you can check on CCDExplorer. Sponsored fees are next.
 
 ## The problem
 
@@ -26,7 +26,8 @@ In Lagos and across Nigeria, fake landlords, fake agents and rent scams cost fam
 | **Verifiable credentials / ZK proofs** | Proofs are checked by our Verifier Service against the chain; nothing personal is revealed | Nothing personal |
 | **Agent Registry (CIS-8004), testnet contract `<12802,0>`** | The Rent Agent is registered under the owner's verified account; its Agent Card SHA-256 is anchored on-chain; badge = CIS-2 token address. CIS-8 key registry is `<12801,0>` | Badge string, token id |
 | **Hosted Agent Registry MCP server** (`https://agent-registry-mcp.concordium.com/mcp`) | `check_badge`, `is_active`, `verify_agent_card`, `build_agent_card`, `build_register` (sign-ready payloads; the owner signs) | n/a |
-| **x402 + sponsored transactions** (planned) | Rent payment flow with fee sponsorship | Tx hash, receipt hash |
+| **x402-style payments** (skeleton built 23 Nov) | Agent builds the 402 requirements + `TransferWithMemo`; tenant signs in their wallet; agent verifies finalized tx (sender, recipient, amount, memo) via wallet-proxy. See [docs/payment-flow.md](docs/payment-flow.md) | Tx hash, receipt, audit entry hash |
+| **Sponsored transactions / hosted facilitator** (planned) | Fee sponsorship so tenants pay no fee; swap our verifier for Concordium's facilitator | n/a |
 
 The badge means **accountable, not endorsed**: it proves a verified owner stands behind the agent. It does not mean Concordium audited the agent. Protocol-Level Locks (on-chain spending limits) are on Concordium's roadmap and **not live**; any limit in this build is enforced by our own code.
 
@@ -62,21 +63,23 @@ flowchart LR
     RA -- check_badge / verify_agent_card --> MCP
     MCP --> REG
     RA -- checks badge of --> LA
-    RA -- rent payment --> PAY
+    RA -- builds payment request --> T
+    T -- signs rent transfer in own wallet --> PAY
+    RA -- verifies finalized tx --> PAY
     PAY --> EXP
     REG --> EXP
 ```
 
-Signing model: see [docs/security.md](docs/security.md). The agent uses a **separate testnet-only account** whose key file lives only on the build machine, outside git. The **agent registration is signed by the owner (Baron) from his verified account**, so the badge traces back to an accountable human.
+Signing model: see [docs/security.md](docs/security.md). **The agent holds no private key at all.** Tenants sign each rent payment in their own Concordium wallet, and the **agent registration is signed by the owner (Baron) from his verified account**, so the badge traces back to an accountable human.
 
 ## Testnet accounts (public addresses only)
 
 | Role | Testnet address | Notes |
 |---|---|---|
 | Owner (Baron, verified account; owns the agent registration) | `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ` | Account index 19756 on testnet. No keys in this repo, ever |
-| Rent Agent account (separate, small balance) | not created yet | See [docs/security.md](docs/security.md) |
+| Rent Agent | holds no account key | Tenants sign payments; see [docs/payment-flow.md](docs/payment-flow.md) |
 
-Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), to be hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `7996dee6dcdbd96e999509c198526014f5fb0511333acf7e6b375b5c2462bee8` (pre-mint).
+Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), to be hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `e96711cd591e0c79251396437b86255d64bade38e6b1f25ec7d8176c0a2c4ee2` (pre-mint).
 
 If your machine blocks gRPC port 20000, run `SKIP_GRPC=1 npm run doctor`; reads go over the wallet-proxy and MCP on HTTPS. See [docs/connectivity.md](docs/connectivity.md).
 
@@ -98,9 +101,11 @@ Requirements: Node.js 20+.
 cd agent
 npm install
 cp .env.example .env      # fill in public addresses only; .env is git-ignored
-npm run doctor            # read-only: MCP server, testnet node, registry contract, agent account
+npm run doctor            # read-only: MCP server, testnet node, registry contract, owner account
 npm run check-badge -- <badge-token-address>
 npm run typecheck
+npm test                  # payment flow tests
+npm run rent:server       # x402-style rent endpoint, see docs/payment-flow.md
 ```
 
 Environment variables (see [agent/.env.example](agent/.env.example)):
@@ -112,8 +117,8 @@ Environment variables (see [agent/.env.example](agent/.env.example)):
 | `CONCORDIUM_EXPECTED_GENESIS` | Testnet genesis hash; the agent refuses any other chain |
 | `AGENT_REGISTRY_INDEX` / `AGENT_REGISTRY_SUBINDEX` | `12802` / `0` |
 | `AGENT_REGISTRY_MCP_URL` | `https://agent-registry-mcp.concordium.com/mcp` |
-| `AGENT_ACCOUNT_ADDRESS` | Public address of the testnet-only agent account |
-| `AGENT_KEY_FILE` | Absolute path to the agent's key file, **outside this repo** (the agent refuses a path inside it) |
+| `AGENT_DATA_DIR` | Where requests, receipts and the audit log live (default `agent/.data`, git-ignored) |
+| `RENT_MAX_PER_PAYMENT_CCD` / `RENT_MAX_PER_DAY_CCD` / `RENT_LANDLORD_ALLOWLIST` | RentSphere limits (our code, not on-chain locks) |
 | `OWNER_ACCOUNT_ADDRESS` | Public address of the owner's verified account (default: Baron's testnet address above) |
 | `WALLET_PROXY_URL` | Testnet wallet-proxy, default `https://wallet-proxy.testnet.concordium.com` (HTTPS fallback for reads) |
 
