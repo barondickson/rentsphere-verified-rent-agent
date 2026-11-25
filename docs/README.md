@@ -17,6 +17,8 @@
 - [agent-registration.md](agent-registration.md): owner-signed testnet registration steps
 - [payment-flow.md](payment-flow.md): tenant-signed x402-style rent payment, receipt and audit log
 - [connectivity.md](connectivity.md): reaching testnet when gRPC port 20000 is blocked
+- [pay-rent-ui.md](pay-rent-ui.md): the browser Pay page, wallet and fee-free (facilitator pays the fee) options
+- [tester-guide.md](tester-guide.md): step-by-step testnet guide for external testers
 
 ## Key references
 

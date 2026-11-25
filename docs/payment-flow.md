@@ -83,4 +83,4 @@ const txHash = await provider.sendTransaction(
 - Tenant 18+ Verify and Access proof as a precondition (Verify and Pay).
 - Paying in a PLT (EU demo stablecoin) instead of CCD.
 - On-chain anchor of the audit head hash.
-- Live paid run: needs a tenant testnet account that can sign a sponsored transfer (holding at least the rent in test CCD) and a landlord account.
+- Live paid run: needs a tenant testnet account that can sign a sponsored transfer (holding at least the rent in test CCD) and a landlord account (demo landlord: `3zkfse9WnHxyAdEgFWm4ruadpua5wuEVQAe1hXWUHm4C16WoZj`, testnet).

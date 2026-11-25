@@ -1,12 +1,12 @@
 # Pay rent from the browser (testnet)
 
-Live: https://rentsphere-pay-barondixon-technologies.vercel.app/pay (Vercel project `rentsphere-pay`).
+Live: https://rentsphere-pay-barondixon-technologies.vercel.app/pay (Vercel project `rentsphere-pay`). Step-by-step for external testers: [tester-guide.md](tester-guide.md).
 
 ## Flow
 1. **Connect Concordium Wallet** (Browser Wallet extension, set to Testnet). The page checks the wallet's chain is testnet.
-2. **Rent details**: landlord testnet address, amount (CCD), flat, period. **Get payment terms** calls `POST /api/rent`; the Rent Agent applies its limits (and badge gate if a badge is given) and returns the request plus an HMAC-signed token.
+2. **Rent details**: landlord testnet address (demo landlord: `3zkfse9WnHxyAdEgFWm4ruadpua5wuEVQAe1hXWUHm4C16WoZj`), amount (CCD), flat, period. **Get payment terms** calls `POST /api/rent`; the Rent Agent applies its limits (and badge gate if a badge is given) and returns the request plus an HMAC-signed token.
 3. The page calls `GET /api/rent/<id>` and shows the **402 payment terms**: amount, landlord, your account, memo, request id, expiry.
-4. **Pay rent** opens the wallet popup with the exact `TransferWithMemo` (`walletTransaction` in the 402). You approve; the wallet signs and submits it.
+4. **Or pay with Concordium Wallet (you pay the small fee)** (labelled **Pay rent** when no facilitator is configured) opens the wallet popup with the exact `TransferWithMemo` (`walletTransaction` in the 402). You approve; the wallet signs and submits it.
 5. The page sends `X-PAYMENT` with the tx hash and retries until the Rent Agent sees the transfer **finalized** (sender, landlord, amount, memo all checked via the wallet-proxy), then shows the **receipt** and a CCDExplorer link.
 
 ## Fee-free payment: the facilitator pays the network fee (sponsored transactions, Protocol 10)
