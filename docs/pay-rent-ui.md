@@ -9,14 +9,27 @@ Live: https://rentsphere-pay-barondixon-technologies.vercel.app/pay (Vercel proj
 4. **Pay rent** opens the wallet popup with the exact `TransferWithMemo` (`walletTransaction` in the 402). You approve; the wallet signs and submits it.
 5. The page sends `X-PAYMENT` with the tx hash and retries until the Rent Agent sees the transfer **finalized** (sender, landlord, amount, memo all checked via the wallet-proxy), then shows the **receipt** and a CCDExplorer link.
 
-## Why the wallet path is not fee-sponsored
-Concordium's hosted x402 facilitator (`exact` scheme) needs a transaction signed by the sender **only**, which it then co-signs as sponsor and submits.
-Concordium wallets do not offer that: the Browser Wallet's `sendSponsoredTransaction` (and WalletConnect's `sign_and_send_sponsored_transaction` for the mobile wallets) expect the **sponsor to sign first**, then the wallet adds the sender signature and submits it itself (checked in `concordium-browser-wallet` source, `SendSponsoredTransaction.tsx`: `signAndFinalize` then `sendTransaction`). There is no sign-only method.
-So: wallet popups use a normal transfer (tenant pays a small CCD fee) and the agent verifies on chain; programmatic tenants (agents with their own key) use x402 v2 via the facilitator (`npm run tenant:pay`). Sponsored fees for wallet users would need a sponsor-first service holding a funded sponsor key, which this design deliberately avoids.
+## Fee-free payment: the facilitator pays the network fee (sponsored transactions, Protocol 10)
+When the Rent Agent has `CONCORDIUM_X402_FACILITATOR_KEY`, the 402 offers x402 v2 `exact` terms with `extra.feePayer` (the facilitator account, `3U1m4EhpixbWB3d4qqNZkTzapzcWFjVobwkV1kEyLjiQFGGrS1` on testnet) and the page shows **Pay fee-free (testnet demo)**:
+1. The tenant picks their own **testnet** wallet key export file. The page reads it in the tab only (never uploaded, never saved; mainnet exports and exports for another account are refused).
+2. The page reads the account's next nonce from the testnet wallet-proxy, builds a v1 sponsored `TransferWithMemo` (landlord, exact amount, request memo, sponsor = feePayer) and signs it **as sender only** (`ui/src/lib/sponsoredPayment.ts`).
+3. It sends the payload as `PAYMENT-SIGNATURE`. The Rent Agent checks sender, landlord, amount, memo, sponsor, expiry and the **nonce** (a stale nonce is refused before any facilitator call), then the facilitator runs `/verify` and `/settle`: it adds the sponsor signature, submits, waits for finality and **pays the fee**. The receipt shows the sponsor.
+
+The **Pay with Concordium Wallet** button stays as the alternative: a normal wallet transfer where the tenant pays the small fee.
+
+### Why a key file and not the wallet popup (checked 25 Nov 2026)
+The x402 `exact` scheme for Concordium needs a transaction signed by the sender **only**; the facilitator then co-signs as sponsor and submits. No Concordium wallet can sign without sending:
+- Browser Wallet (source HEAD 4b9868b, 5 Nov 2026): only `sendSponsoredTransaction`, which is sponsor-first (`SendSponsoredTransaction.tsx`: `signAndFinalize` then `sendTransaction`). `signMessage` prefixes the bytes, so it cannot produce a transaction signature.
+- WalletConnect (mobile wallets, `concordium-dapp-libraries`): only `sign_and_send_transaction` and `sign_message`.
+- The hosted facilitator has no sponsor-first endpoint (only `/verify` and `/settle` for sender-signed transactions).
+So the key-file path is a **testnet-only** demo. For production, a wallet "sign only" method (or a sponsor-first facilitator endpoint) is needed.
+
+### `previously_failed`
+The facilitator remembers a failed settlement per sender + nonce and will not retry it. Mitigations: the nonce is read fresh right before signing; the agent refuses stale nonces and expired transactions locally; `/verify` must pass before `/settle`. If it still happens, the account's nonce has to move on (any other transaction from the account, e.g. the wallet button), then pay again.
 
 ## Deploy
 `./scripts/build-vercel.sh` builds `vercel-deploy/` (static UI in `public/`, bundled API in `api/rent.mjs`, `vercel.json`); upload with the Vercel CLI or API, no build step on Vercel.
-Server-only env vars on the Vercel project: `RENT_TOKEN_SECRET` (set), `CONCORDIUM_X402_FACILITATOR_KEY` (optional, enables x402 v2 for agent clients; add it in the Vercel dashboard as Sensitive), `RENT_LANDLORD_ALLOWLIST` (`*` = any landlord, testnet demo), `RENT_MAX_PER_PAYMENT_CCD=100`, `RENT_MAX_PER_DAY_CCD=200`, `AGENT_DATA_DIR=/tmp/rentsphere`.
+Server-only env vars on the Vercel project: `RENT_TOKEN_SECRET` (set), `CONCORDIUM_X402_FACILITATOR_KEY` (enables fee-free payments; add it in the Vercel dashboard as Sensitive), `RENT_LANDLORD_ALLOWLIST` (`*` = any landlord, testnet demo), `RENT_MAX_PER_PAYMENT_CCD=100`, `RENT_MAX_PER_DAY_CCD=200`, `AGENT_DATA_DIR=/tmp/rentsphere`.
 Serverless note: requests travel as signed tokens; receipts and the audit log live in the function's `/tmp`, so they are per-instance and short-lived, and the daily limit is per-instance. Persistent storage is a follow-up.
 
 Local: `cd agent && npm run rent:server` and `cd ui && npm run dev` (Vite proxies `/api` to port 8402), open http://localhost:5173/pay.

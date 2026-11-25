@@ -36,7 +36,7 @@ npm run rent:server    # prints "payments: x402 v2 via hosted facilitator ..." w
 npm run tenant:pay -- --url http://localhost:8402/rent/<id> --wallet <testnet tenant export, outside the repo>   # tenant-side demo client
 ```
 
-Note: the facilitator remembers failed **settlements** per sender + nonce (`previously_failed`). `x402:check` only calls `/verify`, with a public fixture sender.
+Note: the facilitator remembers failed **settlements** per sender + nonce (`previously_failed`). `x402:check` only calls `/verify`, with a public fixture sender. The agent also refuses a stale nonce (via wallet-proxy `/v0/accNonce`) or an expired signed transaction before calling `/verify` or `/settle`. The Pay page's fee-free option (tenant signs in the browser, facilitator pays the fee) is described in `docs/pay-rent-ui.md`.
 
 ## Audit log (EU AI Act Art. 12 style)
 

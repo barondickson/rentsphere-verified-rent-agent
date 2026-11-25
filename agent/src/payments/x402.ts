@@ -62,6 +62,7 @@ export function checkSignedRentTransfer(tx: SignedTransactionJson | undefined, r
     if (tx.payload.type === 'transferWithMemo' && decodeTxJsonMemo(tx.payload.memo) !== r.extra.memo) reasons.push('memo does not match the request reference');
     if (!tx.signatures?.sender || Object.keys(tx.signatures.sender).length === 0) reasons.push('tenant signature is missing');
     if (new Date(r.extra.expiresAt) < now) reasons.push('rent request has expired');
+    if (Number(tx.header.expiry) * 1000 < now.getTime() + 10_000) reasons.push('signed transaction is expired or about to expire; sign again');
     return reasons;
 }
 

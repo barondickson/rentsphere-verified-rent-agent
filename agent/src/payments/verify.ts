@@ -5,6 +5,8 @@ import type { AccountTransaction, SubmissionStatus } from '../walletProxy.js';
 export interface ChainReader {
     submissionStatus(txHash: string): Promise<SubmissionStatus>;
     findAccountTransaction(address: string, txHash: string): Promise<AccountTransaction | undefined>;
+    /** Optional: next account nonce. Used to refuse stale sponsored transactions before /settle ('previously_failed'). */
+    nextNonce?(address: string): Promise<{ nonce: number | string }>;
 }
 
 /**

@@ -63,6 +63,14 @@ export class RentFlow {
         const local = checkSignedRentTransfer(payment.payload?.signedTransaction, req, requirements.extra.feePayer, now);
         if (local.length) return fail(local);
 
+        // Nonce guard: the facilitator remembers a failed settlement per sender + nonce ('previously_failed') and
+        // never retries it. A stale nonce is certain to fail, so refuse it here, before any /verify or /settle.
+        if (this.chain.nextNonce) {
+            const next = BigInt((await this.chain.nextNonce(tenant)).nonce);
+            const got = BigInt(payment.payload.signedTransaction.header.nonce);
+            if (got !== next) return fail([`stale nonce: transaction uses nonce ${got}, the tenant account's next nonce is ${next}; sign again`]);
+        }
+
         // Always send OUR requirements (not the client's copy in `accepted`) to the facilitator.
         const body: X402PaymentPayload = { ...payment, accepted: requirements };
         const v = await this.x402.facilitator.verify(body, requirements);

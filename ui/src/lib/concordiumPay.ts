@@ -1,5 +1,8 @@
 import { detectConcordiumProvider, type WalletApi } from '@concordium/browser-wallet-api-helpers';
 import { AccountAddress, AccountTransactionType, CcdAmount, DataBlob } from '@concordium/web-sdk';
+import {
+  buildSponsoredRentPayment, encodePaymentHeader, explainFacilitatorError, fetchNextNonce, loadTestnetSigner, type X402Requirements,
+} from './sponsoredPayment';
 
 /** Concordium testnet genesis hash; the wallet must be on this chain. */
 export const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
@@ -22,12 +25,12 @@ export interface PaymentTerms {
   x402Version: number;
   legacy: RentRequirements;
   walletTransaction: WalletTransaction;
-  accepts: Array<{ network?: string; extra?: { feePayer?: string } }>;
+  accepts: X402Requirements[];
   reasons?: string[];
 }
 export interface RentReceipt {
   receiptId: string; requestId: string; txHash: string; tenantAccount: string; landlordAccount: string;
-  amount: string; flat: string; period: string; memo: string; paidAt: string; explorerUrl: string; auditEntryHash: string; settledBy?: string;
+  amount: string; flat: string; period: string; memo: string; paidAt: string; explorerUrl: string; auditEntryHash: string; settledBy?: string; feePayer?: string;
 }
 
 let provider: WalletApi | undefined;
@@ -95,6 +98,29 @@ export async function submitPaymentProof(id: string, token: string | undefined, 
     await new Promise((r) => setTimeout(r, 3000));
   }
   throw new Error('Timed out waiting for finalization. Your transfer may still finalize; reopen this page to check.');
+}
+
+/**
+ * Fee-free payment (testnet): signs the sponsored transfer in THIS TAB with the tenant's own testnet key export,
+ * then sends it as PAYMENT-SIGNATURE. The Rent Agent checks it and the Concordium x402 facilitator co-signs as
+ * sponsor, submits it and pays the network fee. The key text is only held in memory for this call.
+ */
+export async function paySponsored(id: string, token: string | undefined, terms: PaymentTerms, keyExportJson: string, onStatus: (s: string) => void): Promise<RentReceipt> {
+  const requirements = terms.accepts?.[0];
+  if (terms.x402Version !== 2 || !requirements?.extra?.feePayer) throw new Error('Fee-free payment is not available: the Rent Agent has no x402 facilitator configured.');
+  const tenant = loadTestnetSigner(keyExportJson);
+  if (tenant.address !== terms.legacy.extra.tenantAccount) {
+    throw new Error(`This key export is for ${tenant.address}, but the rent request is from ${terms.legacy.extra.tenantAccount}.`);
+  }
+  onStatus('Reading your account nonce…');
+  const nonce = await fetchNextNonce(tenant.address);
+  onStatus('Signing in this browser (sender only; the facilitator adds the sponsor signature)…');
+  const payment = await buildSponsoredRentPayment(requirements, tenant, nonce);
+  onStatus('Facilitator is verifying, co-signing and settling on Concordium testnet…');
+  const res = await fetch(rentUrl(id, token), { headers: { 'payment-signature': encodePaymentHeader(payment) } });
+  const body = await json<{ receipt?: RentReceipt; reasons?: string[]; error?: string }>(res);
+  if (res.status === 200 && body.receipt) return body.receipt;
+  throw new Error((body.reasons ?? [body.error ?? `HTTP ${res.status}`]).map(explainFacilitatorError).join(' '));
 }
 
 export async function health(): Promise<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null } | undefined> {

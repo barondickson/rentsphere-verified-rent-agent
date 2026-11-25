@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, Loader2, ShieldCheck, Wallet } from 'lucide-react';
+import { CheckCircle2, ExternalLink, KeyRound, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import {
-  connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, payWithWallet, submitPaymentProof,
+  connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, paySponsored, payWithWallet, submitPaymentProof,
   EXPLORER_TX, type PaymentTerms, type RentReceipt,
 } from '../../lib/concordiumPay';
 
@@ -63,6 +63,19 @@ export function PayRent() {
     setReceipt(await submitPaymentProof(req.requestId, req.token, hash, account, (s) => setBusy(`Waiting for finalization (${s})…`)));
   });
 
+  const feePayer = terms?.x402Version === 2 ? terms.accepts?.[0]?.extra?.feePayer : undefined;
+
+  /** Testnet only: the key export is read into memory, used once to sign, then dropped. Never uploaded or saved. */
+  const payFeeFree = (file: File) => run('Reading your testnet key export (stays in this tab)…', async () => {
+    if (!terms || !req) return;
+    let text: string | undefined = await file.text();
+    try {
+      setReceipt(await paySponsored(req.requestId, req.token, terms, text, setBusy));
+    } finally {
+      text = undefined;
+    }
+  });
+
   const r = terms?.legacy;
   return (
     <div className="min-h-screen bg-surface px-4 py-8 text-ink">
@@ -119,11 +132,27 @@ export function PayRent() {
               <Row label="Memo (binds the transfer to this request)" value={r.extra.memo} />
               <Row label="Request" value={r.extra.requestId} mono />
               <Row label="Valid until" value={new Date(r.extra.expiresAt).toLocaleString()} />
-              <Row label="Network fee" value="Small CCD fee, paid from your wallet" />
+              <Row label="Network fee" value={feePayer ? `Fee-free option: paid by the Concordium x402 facilitator (${short(feePayer)})` : 'Small CCD fee, paid from your wallet'} />
             </div>
+            {!receipt && feePayer && (
+              <div className="mt-4 rounded-xl bg-success-light p-4 ring-1 ring-success/30">
+                <p className="flex items-center gap-2 text-sm font-bold"><KeyRound className="h-4 w-4" /> Pay fee-free (testnet demo)</p>
+                <p className="mt-1 text-xs text-ink/70">
+                  You sign the rent transfer here as sender; the Concordium x402 facilitator co-signs as sponsor, submits it and pays the fee
+                  (sponsored transaction). Concordium wallets cannot "sign without sending" yet, so for testnet only you load your own
+                  wallet key export (Browser Wallet: Settings, Export private key). It is read in this tab only: never uploaded, never saved.
+                  Never use a mainnet key here.
+                </p>
+                <label className={`mt-3 inline-flex cursor-pointer items-center justify-center rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white ${busy || txHash ? 'pointer-events-none opacity-50' : ''}`}>
+                  Choose testnet key export and pay fee-free
+                  <input type="file" accept=".export,.json,application/json" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) payFeeFree(f); }} disabled={!!busy || !!txHash} />
+                </label>
+              </div>
+            )}
             {!receipt && (
-              <Button className="mt-4" variant="success" fullWidth size="lg" onClick={pay} disabled={!!busy || !!txHash}>
-                Pay rent
+              <Button className="mt-4" variant={feePayer ? 'secondary' : 'success'} fullWidth size="lg" onClick={pay} disabled={!!busy || !!txHash}>
+                {feePayer ? 'Or pay with Concordium Wallet (you pay the small fee)' : 'Pay rent'}
               </Button>
             )}
             {txHash && !receipt && (
@@ -144,6 +173,7 @@ export function PayRent() {
               <Row label="Flat / period" value={`${receipt.flat} · ${receipt.period}`} />
               <Row label="Paid at" value={new Date(receipt.paidAt).toLocaleString()} />
               <Row label="Transaction" value={receipt.txHash} mono />
+              {receipt.settledBy === 'facilitator' && receipt.feePayer && <Row label="Network fee paid by (sponsor)" value={receipt.feePayer} mono />}
               <Row label="Audit entry hash" value={receipt.auditEntryHash} mono />
             </div>
             <a className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent underline" href={receipt.explorerUrl} target="_blank" rel="noreferrer">
@@ -154,7 +184,7 @@ export function PayRent() {
 
         <footer className="text-xs text-ink/50">
           Agent API: {api ? 'online' : 'checking…'}
-          {api?.x402Facilitator && api.feePayer && <> · Concordium x402 facilitator connected (fee payer {short(api.feePayer)}) for agent-to-agent payments</>}
+          {api?.x402Facilitator && api.feePayer && <> · Concordium x402 facilitator connected (fee payer {short(api.feePayer)}) </>}
         </footer>
       </div>
     </div>

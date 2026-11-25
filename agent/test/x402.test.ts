@@ -176,3 +176,30 @@ test('x402 v2 endpoint: wrong memo is refused before calling the facilitator', a
         srv.close();
     }
 });
+
+test('flow.settleX402: stale nonce is refused before /verify and /settle (avoids previously_failed)', async () => {
+    const fac = fakeFacilitator();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rentsphere-x402-'));
+    const store = new RentStore(dir);
+    const audit = new AuditLog(path.join(dir, 'audit.jsonl'));
+    const chain: ChainReader = { ...noChain, nextNonce: async () => ({ nonce: 5 }) };
+    const flow = new RentFlow(store, audit, limits(), chain, undefined, { facilitator: fac.f, network: NET, maxTimeoutSeconds: 300 });
+    const c = await flow.createRequest({ tenantAccount: TENANT, landlordAccount: LANDLORD, amountMicroCcd: CCD(250), flat: '3B', period: '2026-12' });
+    assert.ok(c.ok);
+    const id = c.request.requirements.extra.requestId;
+    const stale = await buildTenantRentPayment(await flow.x402Requirements(id), { address: TENANT, signer: throwaway() }, 4);
+    const s = await flow.settleX402(id, stale);
+    assert.match(s.verification.reasons.join(), /stale nonce/);
+    assert.deepEqual(fac.calls, []);
+    const fresh = await buildTenantRentPayment(await flow.x402Requirements(id), { address: TENANT, signer: throwaway() }, 5);
+    const ok = await flow.settleX402(id, fresh);
+    assert.equal(ok.verification.ok, true, ok.verification.reasons.join());
+    assert.deepEqual(fac.calls, ['verify', 'settle']);
+});
+
+test('checkSignedRentTransfer: refuses an already-expired signed transaction', async () => {
+    const req = buildRentPaymentRequest({ tenantAccount: TENANT, landlordAccount: LANDLORD, amountMicroCcd: CCD(1), flat: '3B', period: '2026-12' });
+    const r = rentX402Requirements(req, FEE_PAYER, NET, 300);
+    const old = await buildTenantRentPayment(r, { address: TENANT, signer: throwaway() }, 1, new Date(Date.now() - 3600_000));
+    assert.match(checkSignedRentTransfer(old.payload.signedTransaction, req, FEE_PAYER).join(), /expired/);
+});
