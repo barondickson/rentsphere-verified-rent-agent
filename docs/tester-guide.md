@@ -5,13 +5,23 @@ Thanks for testing! This takes about 15 minutes. Everything here runs on the Con
 Pay page: https://rentsphere-pay-barondixon-technologies.vercel.app/pay
 
 ## 1. Install the wallet
-Install **Concordium Wallet** (Concordium Browser Wallet) from the Chrome Web Store. Open it, create a new wallet, and write down your recovery phrase somewhere safe (never share it, also not with us). Then switch the network to **Testnet** in the wallet settings.
+Install **Concordium Wallet** (Concordium Wallet for Web) from the Chrome Web Store, click **Add to Chrome**, open it and click **Get started**. Create a new wallet and write down your 24-word recovery phrase somewhere safe (never share it, also not with us). When asked, choose **Testnet**.
 
 ## 2. Create a testnet identity and account
-In the wallet (on Testnet), request an identity from the **test** identity provider and follow the steps. When the identity is ready, create an account with it.
+In the wallet, create an identity with the **Concordium testnet IP** (test identities need no ID document). When the identity is ready, create an account with it.
 
-## 3. Get test CCD
-On your testnet account in the wallet, use **Request CCD** (the testnet faucet). Wait until the test CCD shows in your balance.
+## 3. How to get test CCD
+Test CCD is free and has no real value. You need it for the rent payment (and for the small fee in option A).
+1. **Make sure the wallet is on Testnet.** Open the menu (top-right corner), click **Network** and select **Testnet**. On Testnet the wallet's buttons are **green** (on Mainnet they are blue).
+2. **Select your testnet account** with the account selector in the top-left of the main page.
+3. On the main page click **Activity**, then click **Request CCD**.
+4. Wait a moment (official docs say within a few seconds; give it 1 to 2 minutes). Your account gets **20,000 test CCD**.
+
+Good to know:
+- Each account can request test CCD **only once**, and only while the account has **no incoming transactions** yet. So request it first, before anyone sends you anything.
+- If the button is missing or the request fails: check you are on Testnet and on the right account, then try again later. If it still fails, send your **testnet account address** (only the address, never your recovery phrase or key) to the RentSphere team and we will top you up with test CCD.
+
+Source: Concordium docs, [Request test CCD](https://docs.concordium.com/en/mainnet/tutorials/plt/request-ccd.html) and [Set up the Concordium Wallet for Web](https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html).
 
 ## 4. Open the Pay page and connect
 Open https://rentsphere-pay-barondixon-technologies.vercel.app/pay and click **Connect Concordium Wallet**. Approve the connection in the wallet popup. The page shows "Connected" with your account. If it says your wallet is not on Testnet, switch to Testnet and connect again.
@@ -55,3 +65,8 @@ Please send us:
 2. The transaction hash(es)
 3. For option B: is the fee payer (sponsor) on the receipt `3U1m4E…GrS1`?
 4. Anything that was confusing or unclear
+
+## For the RentSphere team: topping up a tester
+- If the tester's account has never received anything, trigger the same faucet for them (testnet only, once per account):
+  `curl -X PUT https://wallet-proxy.testnet.concordium.com/v0/testnetGTUDrop/<TESTER_ADDRESS>` (route from the Concordium docs, [Onboard as an exchange](https://docs.concordium.com/en/mainnet/how-to/integrations/exchange-onboarding.html)).
+- If the account already has incoming transactions, the faucet will refuse; send a few test CCD from a funded team testnet account instead.
