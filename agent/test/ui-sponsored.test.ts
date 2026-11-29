@@ -19,7 +19,8 @@ const fakeExport = (environment: string) => JSON.stringify({
 
 test('Pay page signer: testnet export only', () => {
     assert.throws(() => loadTestnetSigner(fakeExport('mainnet')), /TESTNET/);
-    assert.throws(() => loadTestnetSigner('{"nope":1}'), /Not a Concordium wallet key export/);
+    assert.throws(() => loadTestnetSigner('{"nope":1}'), /isn't a Concordium wallet key export/);
+    assert.throws(() => loadTestnetSigner('%PDF-1.4 binary'), /In the Concordium Wallet, export your testnet account key/);
     assert.equal(loadTestnetSigner(fakeExport('testnet')).address, TENANT);
 });
 

@@ -21,7 +21,7 @@ Good to know:
 - Each account can request test CCD **only once**, and only while the account has **no incoming transactions** yet. So request it first, before anyone sends you anything.
 - If the button is missing or the request fails: check you are on Testnet and on the right account, then try again later. If it still fails, send your **testnet account address** (only the address, never your recovery phrase or key) to the RentSphere team and we will top you up with test CCD.
 
-Source: Concordium docs, [Request test CCD](https://docs.concordium.com/en/mainnet/tutorials/plt/request-ccd.html) and [Set up the Concordium Wallet for Web](https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html).
+Source: Concordium docs, [Export account private key](https://docs.concordium.com/en/mainnet/technical-reference/wallets/guides/export-account-private-key.html), [Request test CCD](https://docs.concordium.com/en/mainnet/tutorials/plt/request-ccd.html) and [Set up the Concordium Wallet for Web](https://docs.concordium.com/en/mainnet/docs/browser-wallet/setup-browser-wallet.html).
 
 ## 4. Open the Pay page and connect
 Open https://rentsphere-pay-barondixon-technologies.vercel.app/pay and click **Connect Concordium Wallet**. Approve the connection in the wallet popup. The page shows "Connected" with your account. If it says your wallet is not on Testnet, switch to Testnet and connect again.
@@ -39,8 +39,8 @@ Click **Or pay with Concordium Wallet (you pay the small fee)**. Check the trans
 
 ## 7. Option B: fee-free (the facilitator pays the network fee)
 In the **Pay fee-free (testnet demo)** box:
-1. In the wallet, go to **Settings** and export the **private key** of your **testnet** account. This saves a key file on your computer.
-2. On the Pay page click **Choose testnet key export and pay fee-free** and pick that file.
+1. In the wallet (on **Testnet**), open the menu (top-right) and go to **Accounts**. Find your testnet account and click **Export** next to **Private key**. Enter your passcode, click **Show private key**, then click **Export**. This saves a file named like `<your address>.export` (usually in Downloads).
+2. On the Pay page click **Choose testnet key export and pay fee-free** and pick that `.export` file (not a PDF or screenshot).
 
 The page signs the payment in your browser, and the Concordium x402 facilitator adds its own signature, sends it and pays the network fee. Your key file **stays in your browser and is never uploaded or saved** by the page. The page refuses mainnet keys and keys for a different account. **Testnet accounts only.** Delete the exported key file when you are done.
 
@@ -55,6 +55,8 @@ When it worked you see **Rent paid, receipt issued** with:
 Search your transaction hash on https://testnet.ccdscan.io/ (the receipt's "View on CCDExplorer (testnet)" link works too). You should see a transfer with memo from your account to the landlord for the amount you paid. For option B, if the explorer shows a sponsor or fee payer, it should be the facilitator account above.
 
 ## 10. Troubleshooting
+- **"Site is not whitelisted"** (wallet payment): the wallet has locked itself or this site is not connected to your account. Open the wallet and unlock it, then go to **Accounts**, **Connected sites** and check the pay page is listed for your testnet account. Click Pay again; the page now asks the wallet to unlock/approve first.
+- **"That file isn't a Concordium wallet key export"** (fee-free): you picked the wrong file. Export the key as in step 7 and pick the `.export` file.
 - **"previously_failed"**: an earlier fee-free attempt failed for this account and the facilitator will not retry it. Do one normal payment first (option A, or any transfer from your wallet), then get new payment terms and try option B again.
 - **"stale nonce"** or **expired**: get new payment terms and pay again.
 - **Anything else**: send us a screenshot of the page (with the error message) and tell us which step you were on.

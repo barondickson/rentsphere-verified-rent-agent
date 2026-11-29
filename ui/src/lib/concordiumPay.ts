@@ -7,7 +7,7 @@ import {
 /** Concordium testnet genesis hash; the wallet must be on this chain. */
 export const TESTNET_GENESIS = '4221332d34e1694168c2a0c0b3fd0f273809612cb13d000d5c2e00e85f50f796';
 export const EXPLORER_TX = 'https://ccdexplorer.io/testnet/transaction/';
-const API = (import.meta.env.VITE_RENT_API as string | undefined) ?? '/api';
+const API = (import.meta.env?.VITE_RENT_API as string | undefined) ?? '/api';
 
 export interface WalletTransaction {
   accountAddress: string;
@@ -35,13 +35,47 @@ export interface RentReceipt {
 
 let provider: WalletApi | undefined;
 
-export async function connectWallet(): Promise<{ account: string; chainOk: boolean; chain?: string }> {
+/** Error text the Concordium Wallet returns when the site is not allowed for the account, or when the wallet is locked. */
+const NOT_WHITELISTED = /not whitelisted|not allowlisted/i;
+
+/** Plain message for the wallet's "Site is not whitelisted" rejection. */
+export function explainWalletRejection(message: string, account?: string): string {
+  if (!NOT_WHITELISTED.test(message)) return message;
+  return `Your Concordium Wallet blocked this request ("Site is not whitelisted"). This happens when the wallet has locked itself `
+    + `or this site is not connected to ${account ? `account ${account.slice(0, 6)}…${account.slice(-6)}` : 'your account'}. `
+    + 'Open the wallet and unlock it, then check Accounts, Connected sites: this site must be listed for that account. '
+    + 'Then click Pay again and approve the wallet popups.';
+}
+
+async function getProvider(): Promise<WalletApi> {
+  if (provider) return provider;
   provider = await detectConcordiumProvider(3000).catch(() => {
     throw new Error('Concordium Browser Wallet not found. Install it (Chrome Web Store: "Concordium Wallet"), switch it to Testnet, then reload.');
   });
-  const account = await provider.connect();
-  if (!account) throw new Error('No account was shared by the wallet.');
-  const chain = await provider.getSelectedChain();
+  return provider;
+}
+
+/**
+ * Asks the wallet for the accounts this site may use. Opens the wallet popup when the wallet is locked or the site is not
+ * connected yet (the user unlocks and approves); returns at once when the site is already allowed.
+ */
+async function requestAllowedAccounts(p: WalletApi): Promise<string[]> {
+  try {
+    return (await p.requestAccounts()) ?? [];
+  } catch (e) {
+    const msg = (e as Error)?.message ?? String(e);
+    if (/rejected/i.test(msg)) throw new Error('You declined the connection in the wallet. Click Connect again and approve this site in the wallet popup.');
+    throw new Error(explainWalletRejection(msg));
+  }
+}
+
+export async function connectWallet(): Promise<{ account: string; chainOk: boolean; chain?: string }> {
+  const p = await getProvider();
+  const accounts = await requestAllowedAccounts(p);
+  const selected = await p.getMostRecentlySelectedAccount().catch(() => undefined);
+  const account = selected && accounts.includes(selected) ? selected : accounts[0];
+  if (!account) throw new Error('No account was shared by the wallet. Approve this site for your testnet account in the wallet popup.');
+  const chain = await p.getSelectedChain();
   return { account, chain, chainOk: chain === TESTNET_GENESIS };
 }
 
@@ -76,12 +110,23 @@ const hexToBuffer = (hex: string) => Uint8Array.from(hex.match(/../g)!.map((h) =
 
 /** Opens the wallet popup: the tenant reviews and signs the TransferWithMemo; the wallet submits it. */
 export async function payWithWallet(tx: WalletTransaction): Promise<string> {
-  if (!provider) throw new Error('Connect your wallet first.');
-  return provider.sendTransaction(AccountAddress.fromBase58(tx.accountAddress), AccountTransactionType.TransferWithMemo, {
-    amount: CcdAmount.fromMicroCcd(BigInt(tx.payload.amount)),
-    toAddress: AccountAddress.fromBase58(tx.payload.toAddress),
-    memo: new DataBlob(hexToBuffer(tx.payload.memoCborHex)),
-  });
+  const p = await getProvider();
+  // The wallet only signs for accounts that have approved this site, and it answers "Site is not whitelisted" (without
+  // asking to unlock) when it has locked itself since Connect. Re-check first: this opens the wallet to unlock/approve if needed.
+  const allowed = await requestAllowedAccounts(p);
+  if (!allowed.includes(tx.accountAddress)) {
+    throw new Error(`The account on this rent request (${tx.accountAddress.slice(0, 6)}…${tx.accountAddress.slice(-6)}) is not connected to this site in your wallet. `
+      + 'In the wallet open Accounts, Connected sites and allow this site for that account (or get new payment terms with the connected account), then click Pay again.');
+  }
+  try {
+    return await p.sendTransaction(AccountAddress.fromBase58(tx.accountAddress), AccountTransactionType.TransferWithMemo, {
+      amount: CcdAmount.fromMicroCcd(BigInt(tx.payload.amount)),
+      toAddress: AccountAddress.fromBase58(tx.payload.toAddress),
+      memo: new DataBlob(hexToBuffer(tx.payload.memoCborHex)),
+    });
+  } catch (e) {
+    throw new Error(explainWalletRejection((e as Error)?.message ?? String(e), tx.accountAddress));
+  }
 }
 
 /** Sends the payment proof (X-PAYMENT) until the agent sees the transfer finalized and issues the receipt. */

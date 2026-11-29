@@ -36,9 +36,11 @@ const jsonSafe = (_k: string, v: unknown) =>
   typeof v === 'bigint' ? (v > BigInt(Number.MAX_SAFE_INTEGER) ? v.toString() : Number(v)) : v;
 
 /** Reads a Concordium wallet key export (JSON text). Refuses anything that is not a testnet export. */
+export const NOT_A_KEY_EXPORT = "That file isn't a Concordium wallet key export. In the Concordium Wallet, export your testnet account key and pick that file.";
+
 export function loadTestnetSigner(exportJson: string): { address: string; signer: AccountSigner } {
   let wallet;
-  try { wallet = parseWallet(exportJson); } catch (e) { throw new Error(`Not a Concordium wallet key export: ${(e as Error).message}`); }
+  try { wallet = parseWallet(exportJson); } catch { throw new Error(NOT_A_KEY_EXPORT); }
   if (wallet.environment !== 'testnet') throw new Error(`This key export is for "${wallet.environment}". Only TESTNET exports are accepted here.`);
   return { address: wallet.value.address, signer: buildAccountSigner(wallet) };
 }

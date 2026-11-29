@@ -5,6 +5,7 @@ import {
   connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, paySponsored, payWithWallet, submitPaymentProof,
   EXPLORER_TX, type PaymentTerms, type RentReceipt,
 } from '../../lib/concordiumPay';
+import { NOT_A_KEY_EXPORT } from '../../lib/sponsoredPayment';
 
 const ccd = (micro: string) => (Number(micro) / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 6 });
 const nextMonth = () => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); };
@@ -68,6 +69,8 @@ export function PayRent() {
   /** Testnet only: the key export is read into memory, used once to sign, then dropped. Never uploaded or saved. */
   const payFeeFree = (file: File) => run('Reading your testnet key export (stays in this tab)…', async () => {
     if (!terms || !req) return;
+    // Wrong file (PDF, image, ...): stop before reading it. Wallet exports are small JSON files named <address>.export.
+    if (!/\.(export|json)$/i.test(file.name) || file.size > 64 * 1024) throw new Error(NOT_A_KEY_EXPORT);
     let text: string | undefined = await file.text();
     try {
       setReceipt(await paySponsored(req.requestId, req.token, terms, text, setBusy));
@@ -140,12 +143,12 @@ export function PayRent() {
                 <p className="mt-1 text-xs text-ink/70">
                   You sign the rent transfer here as sender; the Concordium x402 facilitator co-signs as sponsor, submits it and pays the fee
                   (sponsored transaction). Concordium wallets cannot "sign without sending" yet, so for testnet only you load your own
-                  wallet key export (Browser Wallet: Settings, Export private key). It is read in this tab only: never uploaded, never saved.
+                  wallet key export (Concordium Wallet: Accounts, Private key, Export, then Export again to save the .export file). It is read in this tab only: never uploaded, never saved.
                   Never use a mainnet key here.
                 </p>
                 <label className={`mt-3 inline-flex cursor-pointer items-center justify-center rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white ${busy || txHash ? 'pointer-events-none opacity-50' : ''}`}>
                   Choose testnet key export and pay fee-free
-                  <input type="file" accept=".export,.json,application/json" className="hidden"
+                  <input type="file" accept=".export,.json" className="hidden"
                     onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) payFeeFree(f); }} disabled={!!busy || !!txHash} />
                 </label>
               </div>
