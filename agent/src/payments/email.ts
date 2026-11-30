@@ -125,7 +125,11 @@ export async function sendReceiptEmail(receipt: RentReceipt, to: string, opts: S
         if (!res.ok) {
             await res.text().catch(() => '');
             // Do not echo the API key or provider internals.
-            return { sent: false, reason: `email provider returned HTTP ${res.status}` };
+            if (res.status === 403) {
+                return { sent: false, reason: 'We could not email that address yet: receipt email is in test mode and only reaches the RentSphere team address for now. Your receipt is shown on this page.' };
+            }
+            if (res.status === 429) return { sent: false, reason: 'Receipt email is busy right now. Your receipt is shown on this page; try again later.' };
+            return { sent: false, reason: 'The receipt could not be emailed right now. Your receipt is shown on this page.' };
         }
         return { sent: true };
     } catch {

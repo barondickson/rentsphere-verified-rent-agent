@@ -127,3 +127,13 @@ test('receipt email: fixed content, WAT time, sends via Resend, rate-limited, no
     assert.equal(r.sent, false);
     assert.doesNotMatch(r.reason ?? '', /test-key/);
 });
+
+test('receipt email: Resend 403 (test-mode recipient) gives a friendly reason', async () => {
+    resetEmailRateLimits();
+    const env = { RESEND_API_KEY: 'test-key', RECEIPT_FROM_EMAIL: 'RentSphere <onboarding@resend.dev>' };
+    const f403 = (async () => new Response('{"statusCode":403,"message":"You can only send testing emails to your own email address"}', { status: 403 })) as unknown as typeof fetch;
+    const r = await sendReceiptEmail(receipt, 'someone@example.com', { fetchImpl: f403, env });
+    assert.equal(r.sent, false);
+    assert.match(r.reason ?? '', /test mode/);
+    assert.match(r.reason ?? '', /receipt is shown on this page/);
+});
