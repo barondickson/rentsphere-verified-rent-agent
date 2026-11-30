@@ -159,7 +159,14 @@ export function PayRent() {
               </Button>
             )}
             {txHash && !receipt && (
-              <p className="mt-3 text-sm">Submitted: <a className="font-mono text-accent underline" href={`${EXPLORER_TX}${txHash}`} target="_blank" rel="noreferrer">{short(txHash)}</a></p>
+              <div className="mt-3">
+                <p className="text-sm">Submitted: <a className="font-mono text-accent underline" href={`${EXPLORER_TX}${txHash}`} target="_blank" rel="noreferrer">{short(txHash)}</a></p>
+                {req && account && (
+                  <Button className="mt-2" variant="secondary" onClick={() => run('Checking the payment on chain…', async () => {
+                    setReceipt(await submitPaymentProof(req.requestId, req.token, txHash, account, (s) => setBusy(`Waiting for finalization (${s})…`)));
+                  })} disabled={!!busy}>Check this payment again</Button>
+                )}
+              </div>
             )}
           </section>
         )}

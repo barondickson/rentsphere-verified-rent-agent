@@ -1,4 +1,4 @@
-import { decodeMemo } from './memo.js';
+import { decodeMemoField } from './memo.js';
 import type { RentPaymentRequest, VerificationResult } from './types.js';
 import type { AccountTransaction, SubmissionStatus } from '../walletProxy.js';
 
@@ -29,9 +29,11 @@ export async function verifyRentPayment(req: RentPaymentRequest, txHash: string,
     if (st.to !== r.payTo) reasons.push('recipient is not the landlord on the request');
     if (!st.amount || BigInt(st.amount) < BigInt(r.maxAmountRequired)) reasons.push('amount is less than the rent requested');
 
+    // /v0/accTransactions omits the memo (and even reports type "transfer"). The memo is on
+    // /v0/submissionStatus as CBOR hex. Fall back to history if a given chain reader puts it there.
     const tx = await chain.findAccountTransaction(r.extra.tenantAccount, txHash);
-    const memo = decodeMemo(tx?.details.memo);
-    if (!tx) reasons.push('transaction not found in the tenant account history');
+    const memo = decodeMemoField(st.memo) ?? decodeMemoField(tx?.details.memo);
+    if (!tx && st.memo == null) reasons.push('transaction not found in the tenant account history');
     else if (memo !== r.extra.memo) reasons.push('memo does not match the request reference');
 
     return {

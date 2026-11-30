@@ -56,7 +56,7 @@ export class WalletProxy {
         return this.get<{ nonce: number; allFinal: boolean }>(`/v0/accNonce/${encodeURIComponent(address)}`);
     }
 
-    /** status: absent | received | committed | finalized. For transfers also sender, to, amount, outcome. */
+    /** status: absent | received | committed | finalized. For transfers also sender, to, amount, outcome; TransferWithMemo also memo (CBOR hex). Account history omits the memo. */
     submissionStatus(txHash: string) {
         return this.get<SubmissionStatus>(`/v0/submissionStatus/${encodeURIComponent(txHash)}`);
     }
@@ -77,6 +77,8 @@ export interface SubmissionStatus {
     to?: string;
     amount?: string;
     cost?: string;
+    /** CBOR-hex memo for TransferWithMemo. Present on /v0/submissionStatus; omitted by /v0/accTransactions. */
+    memo?: string;
     blockHashes?: string[];
     transactionHash?: string;
 }

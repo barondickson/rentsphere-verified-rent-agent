@@ -1,4 +1,4 @@
-import { decodeMemo } from './memo.js';
+import { decodeMemoField } from './memo.js';
 import type { SignedTransactionJson, X402Requirements } from './facilitator.js';
 import type { RentPaymentRequest } from './types.js';
 
@@ -38,10 +38,7 @@ export function rentX402Requirements(req: RentPaymentRequest, feePayer: string, 
 
 /** In the v1 transaction JSON the memo is hex of a 2-byte big-endian length + bytes. Returns the decoded text. */
 export function decodeTxJsonMemo(hex: string | undefined): string | null {
-    if (!hex) return null;
-    const b = Buffer.from(hex, 'hex');
-    const body = b.length >= 2 && b.readUInt16BE(0) === b.length - 2 ? b.subarray(2) : b;
-    return decodeMemo(body.toString('hex'));
+    return decodeMemoField(hex);
 }
 
 /**

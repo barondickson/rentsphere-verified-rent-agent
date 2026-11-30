@@ -6,11 +6,11 @@ import path from 'node:path';
 import { AuditLog } from '../src/payments/audit.js';
 import { RentFlow, type BadgeChecker } from '../src/payments/flow.js';
 import { checkLimits, type RentLimits } from '../src/payments/limits.js';
-import { decodeMemo, encodeMemoCbor } from '../src/payments/memo.js';
+import { decodeMemo, decodeMemoField, encodeMemoCbor } from '../src/payments/memo.js';
 import { buildRentPaymentRequest } from '../src/payments/request.js';
 import { createRentServer } from '../src/payments/server.js';
 import { RentStore } from '../src/payments/store.js';
-import type { ChainReader } from '../src/payments/verify.js';
+import { verifyRentPayment, type ChainReader } from '../src/payments/verify.js';
 
 // Public testnet addresses used only as fixtures.
 const TENANT = '394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ';
@@ -128,4 +128,57 @@ test('x402 endpoint: 402 first, then 200 + receipt with a valid X-PAYMENT', asyn
     } finally {
         srv.close();
     }
+});
+
+
+// Real testnet TransferWithMemo (30 Nov 2026): 100 CCD from the tenant wallet to the demo landlord.
+// On-chain hash e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f.
+// wallet-proxy /v0/submissionStatus returns this CBOR-hex memo; /v0/accTransactions omits it.
+const REAL_MEMO_HEX = '782e52656e745370686572652072656e7420334220323032362d3132207265662072725f343430303634366364613830';
+const REAL_MEMO = 'RentSphere rent 3B 2026-12 ref rr_4400646cda80';
+const REAL_TX = 'e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f';
+const REAL_TENANT = '3Um8vaBVzz8vj5srMMMEpnHrLZXYASzbhcCJqFJdDGq7ZLG8Xm';
+const REAL_LANDLORD = '3zkfse9WnHxyAdEgFWm4ruadpua5wuEVQAe1hXWUHm4C16WoZj';
+
+test('decodeMemo: real testnet memo bytes from wallet-proxy submissionStatus', () => {
+    assert.equal(decodeMemo(REAL_MEMO_HEX), REAL_MEMO);
+    assert.equal(decodeMemoField(REAL_MEMO_HEX), REAL_MEMO);
+    const prefixed = Buffer.concat([Buffer.from([0x00, Buffer.from(REAL_MEMO_HEX, 'hex').length]), Buffer.from(REAL_MEMO_HEX, 'hex')]);
+    assert.equal(decodeMemoField(prefixed.toString('hex')), REAL_MEMO);
+});
+
+test('verify: uses submissionStatus memo when account history omits it (live wallet-proxy shape)', async () => {
+    const req = buildRentPaymentRequest(
+        { tenantAccount: REAL_TENANT, landlordAccount: REAL_LANDLORD, amountMicroCcd: 100_000_000n, flat: '3B', period: '2026-12' },
+        'rr_4400646cda80',
+    );
+    assert.equal(req.requirements.extra.memo, REAL_MEMO);
+    const chain: ChainReader = {
+        async submissionStatus() {
+            return {
+                status: 'finalized',
+                outcome: 'success',
+                sender: REAL_TENANT,
+                to: REAL_LANDLORD,
+                amount: '100000000',
+                memo: REAL_MEMO_HEX,
+                blockHashes: ['14fd3526ae06a70a1a990b100e3dcc73d11b055af8986c1b442b1f428b3a48ee'],
+            };
+        },
+        async findAccountTransaction(_a, h) {
+            // Real /v0/accTransactions shape for this tx: type "transfer", no memo field.
+            return { transactionHash: h, blockHash: '14fd3526ae06a70a1a990b100e3dcc73d11b055af8986c1b442b1f428b3a48ee', blockTime: 1796050605.653, details: { type: 'transfer', outcome: 'success' } };
+        },
+    };
+    const v = await verifyRentPayment(req, REAL_TX, chain);
+    assert.equal(v.ok, true, v.reasons.join());
+    assert.equal(v.observed?.memo, REAL_MEMO);
+
+    const wrong = buildRentPaymentRequest(
+        { tenantAccount: REAL_TENANT, landlordAccount: REAL_LANDLORD, amountMicroCcd: 100_000_000n, flat: '3B', period: '2026-12' },
+        'rr_ffffffffffff',
+    );
+    const bad = await verifyRentPayment(wrong, REAL_TX, chain);
+    assert.equal(bad.ok, false);
+    assert.match(bad.reasons.join(), /memo does not match the request reference/);
 });

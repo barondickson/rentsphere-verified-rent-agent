@@ -39,3 +39,15 @@ export function decodeMemo(hex: string | undefined | null): string | null {
 export function rentMemo(flat: string, period: string, requestId: string): string {
     return `RentSphere rent ${flat} ${period} ref ${requestId}`;
 }
+
+/**
+ * Decodes a memo hex field from the wallet-proxy. Accepts plain CBOR (submissionStatus),
+ * a 2-byte length prefix plus CBOR (signed-tx JSON), or raw UTF-8.
+ */
+export function decodeMemoField(hex: string | undefined | null): string | null {
+    if (!hex) return null;
+    const b = Buffer.from(hex, 'hex');
+    if (b.length === 0) return null;
+    const body = b.length >= 2 && b.readUInt16BE(0) === b.length - 2 ? b.subarray(2) : b;
+    return decodeMemo(body.toString('hex'));
+}
