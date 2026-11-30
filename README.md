@@ -2,7 +2,7 @@
 
 An accountable rent-payment agent on **Concordium testnet**, built for the Encode Club x Concordium **Trusted Agents Hackathon** (Nov to Dec 2026).
 
-> Status: **skeleton (19 Nov 2026 build start)**. Agent Card prepared 23 Nov; registration on testnet planned 24 Nov (owner signs, see [docs/agent-registration.md](docs/agent-registration.md)). Nothing is registered or deployed yet. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) and [docs/](docs/README.md).
+> Status: **testnet pay page live** (30 Nov 2026). A real rent payment is on chain; receipts and email work. The Agent Card is hosted. The owner has **not** yet signed the Agent Registry registration (see [docs/agent-registration.md](docs/agent-registration.md)). 18+ Verify and Access is designed, not yet a live pay-page step. Submission pack: [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), [docs/submission-plan-2026-11-30.md](docs/submission-plan-2026-11-30.md), [docs/submission-draft.md](docs/submission-draft.md), [docs/demo-script.md](docs/demo-script.md).
 
 ## What it is
 

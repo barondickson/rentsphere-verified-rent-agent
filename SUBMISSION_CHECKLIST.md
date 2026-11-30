@@ -2,6 +2,8 @@
 
 **Target: Wed 9 Dec 2026, 6:00 PM WAT** (buffer). Hard lock: Thu 10 Dec 2026, 12:59 AM WAT (= Wed 9 Dec 23:59 UTC). Late submissions can't be judged.
 
+**Current status (30 Nov 2026):** pay page, a real testnet rent payment, receipts and email are live. Agent Card is hosted. Registry registration is **not** signed yet. 18+ Verify and Access is not a live pay-page step. Repo stays private. Do not submit until Baron says so. Plan: [docs/submission-plan-2026-11-30.md](docs/submission-plan-2026-11-30.md).
+
 Submit from the project page: https://www.encodeclub.com/my-programmes/concordium-trusted-agents-hackathon
 
 ## Required (from the brief)

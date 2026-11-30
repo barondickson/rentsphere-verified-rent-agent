@@ -1,6 +1,8 @@
 # Registering the Rent Agent on testnet (Baron signs)
 
-Prepared 23 Nov 2026. Target: **Tue 24 Nov 2026**, before Office Hours 1 (4 PM WAT). Testnet only.
+Prepared 23 Nov 2026. Target was Tue 24 Nov; **still outstanding as of 30 Nov 2026**. Do this on 1 Dec if possible (office hours at 4 PM WAT). Testnet only.
+
+**Status as of 30 Nov 2026:** the owner account already holds **20,000 test CCD** (incoming transfer `a13f82b72c27c94731b3873d98e3ae3e50a6a57f9588b74e19e3f1354178b854`, 23 Nov). Next nonce is 1: no outgoing transaction, and MCP `agents_by_owner` returns none. The Agent Card is already hosted at the URL below, and its SHA-256 matches the hash in this table. The faucet step in “Before Tuesday” is done. What remains is Baron’s signature on `CIS-8004.register`, then a `setAgentURI` after the card is updated with the badge token.
 
 The bot prepares everything. **Only Baron signs**, in his own Concordium Browser Wallet. The bot never sees or touches his wallet, seed phrase or keys.
 

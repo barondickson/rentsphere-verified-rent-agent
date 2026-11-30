@@ -13,7 +13,10 @@
 ## Other docs
 
 - [security.md](security.md): signing model and key handling
-- [path-to-production.md](path-to-production.md): mainnet plan (submission item)
+- [path-to-production.md](path-to-production.md): mainnet plan (submission item, written 30 Nov 2026)
+- [submission-draft.md](submission-draft.md): draft description for the Encode form (needs Baron's OK)
+- [demo-script.md](demo-script.md): demo video script, shot list and voiceover
+- [submission-plan-2026-11-30.md](submission-plan-2026-11-30.md): dated plan through 7 Dec, with Baron's 5 Dec check day
 - [agent-registration.md](agent-registration.md): owner-signed testnet registration steps
 - [payment-flow.md](payment-flow.md): tenant-signed x402-style rent payment, receipt and audit log
 - [connectivity.md](connectivity.md): reaching testnet when gRPC port 20000 is blocked
