@@ -5,6 +5,7 @@ import type { X402PaymentPayload } from './facilitator.js';
 import type { RentPaymentPayload } from './types.js';
 import { signRequestToken, verifyRequestToken } from './token.js';
 import { decodePaymentHeader, encodePaymentHeader } from './x402.js';
+import { isValidEmail, receiptEmailConfigured, sendReceiptEmail, allowRate } from './email.js';
 
 /**
  * x402 rent endpoint (testnet). Paths work with or without an `/api` prefix (Vercel functions).
@@ -18,6 +19,8 @@ import { decodePaymentHeader, encodePaymentHeader } from './x402.js';
  *       -> RentSphere checks, facilitator /verify then /settle; 200 + receipt + PAYMENT-RESPONSE, or 402 with reasons.
  *   GET  /rent/:requestId + X-PAYMENT carrying v1 `{ payload: { requestId, txHash, payer } }`
  *       -> the tenant's wallet already submitted the transfer; the agent verifies it on chain (wallet-proxy).
+ *   POST /receipt/verify {txHash, email?} -> recover a receipt for a finalized RentSphere transfer from the chain
+ *        alone (sender, landlord, amount, memo ref); optional receipt email. Rate-limited.
  *   GET  /health
  */
 export interface RentHandlerOptions { tokenSecret?: string }
@@ -27,7 +30,7 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
         const cors = {
             'access-control-allow-origin': '*',
             'access-control-allow-methods': 'GET, POST, OPTIONS',
-            'access-control-allow-headers': 'payment-signature, x-payment, x-rent-token, content-type',
+            'access-control-allow-headers': 'payment-signature, x-payment, x-rent-token, x-receipt-email, content-type',
             'access-control-expose-headers': 'payment-required, payment-response, x-payment-response',
         };
         if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
@@ -39,7 +42,7 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
             const url = new URL(req.url ?? '/', 'http://localhost');
             const pathname = url.pathname.replace(/^\/api(?=\/)/, '');
             if (pathname === '/health') {
-                return send(200, { ok: true, network: 'testnet', x402Facilitator: Boolean(flow.x402), feePayer: flow.x402 ? await flow.x402.facilitator.feePayer(flow.x402.network) : null });
+                return send(200, { ok: true, network: 'testnet', receiptEmail: receiptEmailConfigured(), x402Facilitator: Boolean(flow.x402), feePayer: flow.x402 ? await flow.x402.facilitator.feePayer(flow.x402.network) : null });
             }
 
             if (pathname === '/rent' && req.method === 'POST') {
@@ -58,6 +61,19 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
                 }
                 if (!r.ok) return send(422, { ok: false, reasons: r.reasons });
                 return send(201, { ok: true, request: r.request, token: opts.tokenSecret ? signRequestToken(r.request, opts.tokenSecret) : undefined });
+            }
+
+            if (pathname === '/receipt/verify' && req.method === 'POST') {
+                const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'unknown').split(',')[0].trim();
+                if (!allowRate(`verify:${ip}`, 20, 10 * 60 * 1000)) return send(429, { error: 'too many verification requests; wait a few minutes' });
+                const body = await readJson(req);
+                const txHash = String(body.txHash ?? '').trim().toLowerCase();
+                const email = body.email == null || body.email === '' ? undefined : String(body.email);
+                if (email !== undefined && !isValidEmail(email)) return send(400, { error: 'email is not a valid address' });
+                const { verification, receipt } = await flow.recoverFromChain(txHash);
+                if (!verification.ok || !receipt) return send(422, { ok: false, reasons: verification.reasons, status: verification.status ?? null });
+                const emailResult = email ? await sendReceiptEmail(receipt, email) : undefined;
+                return send(200, { ok: true, status: 'rent paid', receipt, email: emailResult });
             }
 
             const m = pathname.match(/^\/rent\/(rr_[0-9a-f]{12})$/);
@@ -98,7 +114,7 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
                 const { verification, receipt } = await flow.settleX402(requestId, v2 as X402PaymentPayload);
                 if (!verification.ok || !receipt) return paymentRequired('Payment not accepted', { reasons: verification.reasons });
                 const pres = encodePaymentHeader({ success: true, transaction: receipt.txHash, network: flow.x402.network, payer: receipt.tenantAccount });
-                return send(200, { status: 'rent paid', receipt }, { 'payment-response': pres, 'x-payment-response': pres });
+                return send(200, { status: 'rent paid', receipt, email: await maybeEmailReceipt(req, receipt) }, { 'payment-response': pres, 'x-payment-response': pres });
             }
 
             // Wallet-submitted transfer: the agent verifies it on chain itself.
@@ -110,11 +126,18 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
                 return send(402, { x402Version: 1, error: 'Payment not accepted', reasons: verification.reasons, status: verification.status ?? null, accepts: [pr.requirements] });
             }
             const xpr = encodePaymentHeader({ success: true, txHash: receipt.txHash, network: 'concordium:testnet' });
-            return send(200, { status: 'rent paid', receipt }, { 'x-payment-response': xpr });
+            return send(200, { status: 'rent paid', receipt, email: await maybeEmailReceipt(req, receipt) }, { 'x-payment-response': xpr });
         } catch (err) {
             return send(500, { error: (err as Error).message });
         }
     };
+}
+
+async function maybeEmailReceipt(req: http.IncomingMessage, receipt: import('./types.js').RentReceipt) {
+    const raw = (req.headers['x-receipt-email'] as string | undefined) ?? new URL(req.url ?? '/', 'http://localhost').searchParams.get('email') ?? undefined;
+    if (!raw) return undefined;
+    if (!isValidEmail(raw)) return { sent: false as const, reason: 'email is not a valid address' };
+    return sendReceiptEmail(receipt, raw);
 }
 
 async function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {

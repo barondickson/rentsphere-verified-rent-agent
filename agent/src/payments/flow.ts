@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AuditLog } from './audit.js';
 import { checkLimits, type RentLimits } from './limits.js';
 import { buildRentPaymentRequest, type NewRentRequest } from './request.js';
+import { decodeMemoField, parseRentMemo } from './memo.js';
 import { RentStore } from './store.js';
 import { verifyRentPayment, type ChainReader } from './verify.js';
 import type { RentPaymentRequest, RentReceipt, VerificationResult } from './types.js';
@@ -106,6 +107,73 @@ export class RentFlow {
         this.store.saveRequest({ ...req, status: 'paid' });
         this.audit.append('receipt_issued', tenant, { receiptId: receipt.receiptId, txHash, explorerUrl: receipt.explorerUrl }, requestId);
         return { verification: { ok: true, reasons: [], txHash, status: 'finalized' }, receipt };
+    }
+
+    /**
+     * Recover a receipt for an already-finalized rent transfer when the original request state is gone
+     * (page reload, stateless hosting). Everything comes from the chain: sender, landlord and amount are
+     * the on-chain values, the memo must be a RentSphere rent memo, and the landlord/amount must pass the
+     * same RentSphere limits as a new request. Nothing caller-supplied ends up on the receipt.
+     */
+    async recoverFromChain(txHash: string, now = new Date()): Promise<{ verification: VerificationResult; receipt?: RentReceipt }> {
+        if (!/^[0-9a-f]{64}$/.test(txHash)) return { verification: { ok: false, reasons: ['txHash must be 64 hex characters'], txHash } };
+        const known = this.store.findReceiptByTxHash(txHash);
+        if (known) return { verification: { ok: true, reasons: [], txHash, status: 'finalized' }, receipt: known };
+
+        const st = await this.chain.submissionStatus(txHash);
+        if (st.status !== 'finalized') return { verification: { ok: false, reasons: [`transaction is ${st.status}, not finalized yet`], txHash, status: st.status } };
+        const reasons: string[] = [];
+        if (st.outcome !== 'success') reasons.push(`transaction outcome is ${st.outcome}`);
+        const memoText = decodeMemoField(st.memo);
+        const ref = parseRentMemo(memoText);
+        if (!ref) reasons.push('transaction memo is not a RentSphere rent memo');
+        if (!st.sender || !st.to || !st.amount) reasons.push('transaction is not a CCD transfer');
+        if (reasons.length) return { verification: { ok: false, reasons, txHash, status: st.status, observed: { sender: st.sender, to: st.to, amount: st.amount, memo: memoText } } };
+
+        const amount = BigInt(st.amount!);
+        const lim = checkLimits(this.limits, st.to!, amount, 0n);
+        const limitReasons = lim.reasons.filter((r) => !/daily limit/.test(r));
+        if (limitReasons.length) return { verification: { ok: false, reasons: limitReasons, txHash, status: st.status } };
+
+        const prior = this.store.getReceipt(ref!.requestId);
+        if (prior) {
+            return prior.txHash === txHash
+                ? { verification: { ok: true, reasons: [], txHash, status: 'finalized' }, receipt: prior }
+                : { verification: { ok: false, reasons: ['request already paid by another transaction'], txHash } };
+        }
+
+        let req: RentPaymentRequest;
+        try {
+            req = buildRentPaymentRequest({ tenantAccount: st.sender!, landlordAccount: st.to!, amountMicroCcd: amount, flat: ref!.flat, period: ref!.period, now }, ref!.requestId);
+        } catch (e) {
+            return { verification: { ok: false, reasons: [(e as Error).message], txHash } };
+        }
+        const verification = await verifyRentPayment(req, txHash, this.chain);
+        const tenant = st.sender!;
+        if (!verification.ok) {
+            this.audit.append('payment_rejected', tenant, { via: 'chain-recovery', txHash, reasons: verification.reasons }, ref!.requestId);
+            return { verification };
+        }
+        const verified = this.audit.append('payment_verified', tenant, { via: 'chain-recovery', txHash, observed: verification.observed }, ref!.requestId);
+        const receipt: RentReceipt = {
+            receiptId: `rcpt_${crypto.createHash('sha256').update(txHash).digest('hex').slice(0, 12)}`,
+            requestId: ref!.requestId,
+            txHash,
+            tenantAccount: tenant,
+            landlordAccount: st.to!,
+            amount: st.amount!,
+            flat: ref!.flat,
+            period: ref!.period,
+            memo: memoText!,
+            paidAt: now.toISOString(),
+            explorerUrl: `${EXPLORER_TX}${txHash}`,
+            auditEntryHash: verified.hash,
+            settledBy: 'chain-recovered',
+        };
+        this.store.saveRequest({ ...req, status: 'paid' });
+        this.store.saveReceipt(receipt);
+        this.audit.append('receipt_issued', tenant, { receiptId: receipt.receiptId, txHash, explorerUrl: receipt.explorerUrl, via: 'chain-recovery' }, ref!.requestId);
+        return { verification, receipt };
     }
 
     /** Step 1: the agent builds the payment request (after limits + landlord badge gate). */

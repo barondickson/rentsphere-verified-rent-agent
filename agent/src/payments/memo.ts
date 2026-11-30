@@ -51,3 +51,11 @@ export function decodeMemoField(hex: string | undefined | null): string | null {
     const body = b.length >= 2 && b.readUInt16BE(0) === b.length - 2 ? b.subarray(2) : b;
     return decodeMemo(body.toString('hex'));
 }
+
+/** Parses a RentSphere rent memo (`RentSphere rent <flat> <period> ref <requestId>`). */
+export function parseRentMemo(text: string | null | undefined): { flat: string; period: string; requestId: string } | null {
+    if (!text) return null;
+    const m = text.trim().match(/^RentSphere rent ([\w .-]{1,32}) (\d{4}-\d{2}) ref (rr_[0-9a-f]{12})$/);
+    if (!m) return null;
+    return { flat: m[1], period: m[2], requestId: m[3] };
+}

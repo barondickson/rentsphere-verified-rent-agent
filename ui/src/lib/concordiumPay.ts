@@ -130,12 +130,14 @@ export async function payWithWallet(tx: WalletTransaction): Promise<string> {
 }
 
 /** Sends the payment proof (X-PAYMENT) until the agent sees the transfer finalized and issues the receipt. */
-export async function submitPaymentProof(id: string, token: string | undefined, txHash: string, payer: string, onStatus: (s: string) => void): Promise<RentReceipt> {
+export async function submitPaymentProof(id: string, token: string | undefined, txHash: string, payer: string, onStatus: (s: string) => void, email?: string): Promise<{ receipt: RentReceipt; email?: { sent: boolean; reason?: string } }> {
   const xPayment = btoa(JSON.stringify({ x402Version: 1, scheme: 'exact', network: 'concordium:testnet', payload: { requestId: id, txHash, payer } }));
+  const headers: Record<string, string> = { 'x-payment': xPayment };
+  if (email?.trim()) headers['x-receipt-email'] = email.trim();
   for (let i = 0; i < 40; i++) {
-    const res = await fetch(rentUrl(id, token), { headers: { 'x-payment': xPayment } });
-    const body = await json<{ receipt?: RentReceipt; reasons?: string[]; error?: string }>(res);
-    if (res.status === 200 && body.receipt) return body.receipt;
+    const res = await fetch(rentUrl(id, token), { headers });
+    const body = await json<{ receipt?: RentReceipt; email?: { sent: boolean; reason?: string }; reasons?: string[]; error?: string }>(res);
+    if (res.status === 200 && body.receipt) return { receipt: body.receipt, email: body.email };
     const reasons = body.reasons ?? [body.error ?? `HTTP ${res.status}`];
     const pending = reasons.length === 1 && /not finalized|absent|received|committed/.test(reasons[0]);
     if (!pending) throw new Error(reasons.join('; '));
@@ -150,7 +152,7 @@ export async function submitPaymentProof(id: string, token: string | undefined, 
  * then sends it as PAYMENT-SIGNATURE. The Rent Agent checks it and the Concordium x402 facilitator co-signs as
  * sponsor, submits it and pays the network fee. The key text is only held in memory for this call.
  */
-export async function paySponsored(id: string, token: string | undefined, terms: PaymentTerms, keyExportJson: string, onStatus: (s: string) => void): Promise<RentReceipt> {
+export async function paySponsored(id: string, token: string | undefined, terms: PaymentTerms, keyExportJson: string, onStatus: (s: string) => void, email?: string): Promise<{ receipt: RentReceipt; email?: { sent: boolean; reason?: string } }> {
   const requirements = terms.accepts?.[0];
   if (terms.x402Version !== 2 || !requirements?.extra?.feePayer) throw new Error('Fee-free payment is not available: the Rent Agent has no x402 facilitator configured.');
   const tenant = loadTestnetSigner(keyExportJson);
@@ -162,12 +164,26 @@ export async function paySponsored(id: string, token: string | undefined, terms:
   onStatus('Signing in this browser (sender only; the facilitator adds the sponsor signature)…');
   const payment = await buildSponsoredRentPayment(requirements, tenant, nonce);
   onStatus('Facilitator is verifying, co-signing and settling on Concordium testnet…');
-  const res = await fetch(rentUrl(id, token), { headers: { 'payment-signature': encodePaymentHeader(payment) } });
-  const body = await json<{ receipt?: RentReceipt; reasons?: string[]; error?: string }>(res);
-  if (res.status === 200 && body.receipt) return body.receipt;
+  const headers: Record<string, string> = { 'payment-signature': encodePaymentHeader(payment) };
+  if (email?.trim()) headers['x-receipt-email'] = email.trim();
+  const res = await fetch(rentUrl(id, token), { headers });
+  const body = await json<{ receipt?: RentReceipt; email?: { sent: boolean; reason?: string }; reasons?: string[]; error?: string }>(res);
+  if (res.status === 200 && body.receipt) return { receipt: body.receipt, email: body.email };
   throw new Error((body.reasons ?? [body.error ?? `HTTP ${res.status}`]).map(explainFacilitatorError).join(' '));
 }
 
-export async function health(): Promise<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null } | undefined> {
+export async function health(): Promise<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null; receiptEmail?: boolean } | undefined> {
   try { const r = await fetch(`${API}/health`); return r.ok ? await r.json() : undefined; } catch { return undefined; }
+}
+
+/** Recovers a receipt for an already-finalized RentSphere transfer (no new payment). Optional email. */
+export async function recoverPayment(txHash: string, email?: string): Promise<{ receipt: RentReceipt; email?: { sent: boolean; reason?: string } }> {
+  const res = await fetch(`${API}/receipt/verify`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ txHash: txHash.trim(), email: email?.trim() || undefined }),
+  });
+  const body = await json<{ receipt?: RentReceipt; email?: { sent: boolean; reason?: string }; reasons?: string[]; error?: string }>(res);
+  if (!res.ok || !body.receipt) throw new Error(body.reasons?.join('; ') ?? body.error ?? `HTTP ${res.status}`);
+  return { receipt: body.receipt, email: body.email };
 }

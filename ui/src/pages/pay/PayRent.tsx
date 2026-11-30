@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, KeyRound, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import {
-  connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, paySponsored, payWithWallet, submitPaymentProof,
+  connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, paySponsored, payWithWallet, recoverPayment, submitPaymentProof,
   EXPLORER_TX, type PaymentTerms, type RentReceipt,
 } from '../../lib/concordiumPay';
 import { NOT_A_KEY_EXPORT } from '../../lib/sponsoredPayment';
@@ -33,14 +33,29 @@ export function PayRent() {
   const [receipt, setReceipt] = useState<RentReceipt>();
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
-  const [api, setApi] = useState<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null }>();
+  const [api, setApi] = useState<{ ok: boolean; x402Facilitator: boolean; feePayer: string | null; receiptEmail?: boolean }>();
+  const [email, setEmail] = useState('');
+  const [existingHash, setExistingHash] = useState('');
+  const [emailNote, setEmailNote] = useState<string>();
 
   useEffect(() => { void health().then(setApi); }, []);
 
   const run = async (label: string, fn: () => Promise<void>) => {
-    setError(undefined); setBusy(label);
+    setError(undefined); setEmailNote(undefined); setBusy(label);
     try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(undefined); }
   };
+
+  const showReceipt = (r: RentReceipt, mail?: { sent: boolean; reason?: string }) => {
+    setReceipt(r);
+    if (!email.trim()) { setEmailNote(undefined); return; }
+    if (mail?.sent) setEmailNote(`Receipt emailed to ${email.trim()}.`);
+    else setEmailNote(mail?.reason ?? 'The receipt is on this page, but it could not be emailed.');
+  };
+
+  const verifyExisting = () => run('Checking the payment on Concordium testnet…', async () => {
+    const r = await recoverPayment(existingHash, email);
+    showReceipt(r.receipt, r.email);
+  });
 
   const connect = () => run('Connecting wallet…', async () => {
     const w = await connectWallet();
@@ -61,7 +76,8 @@ export function PayRent() {
     const hash = await payWithWallet(terms.walletTransaction);
     setTxHash(hash);
     setBusy('Waiting for the transfer to finalize on Concordium testnet…');
-    setReceipt(await submitPaymentProof(req.requestId, req.token, hash, account, (s) => setBusy(`Waiting for finalization (${s})…`)));
+    const paid = await submitPaymentProof(req.requestId, req.token, hash, account, (s) => setBusy(`Waiting for finalization (${s})…`), email);
+    showReceipt(paid.receipt, paid.email);
   });
 
   const feePayer = terms?.x402Version === 2 ? terms.accepts?.[0]?.extra?.feePayer : undefined;
@@ -73,7 +89,8 @@ export function PayRent() {
     if (!/\.(export|json)$/i.test(file.name) || file.size > 64 * 1024) throw new Error(NOT_A_KEY_EXPORT);
     let text: string | undefined = await file.text();
     try {
-      setReceipt(await paySponsored(req.requestId, req.token, terms, text, setBusy));
+      const paid = await paySponsored(req.requestId, req.token, terms, text, setBusy, email);
+      showReceipt(paid.receipt, paid.email);
     } finally {
       text = undefined;
     }
@@ -121,6 +138,10 @@ export function PayRent() {
                 <input className="mt-1 w-full rounded-lg border border-ink/20 bg-surface px-3 py-2" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} disabled={!account || !!terms} />
               </label>
             </div>
+            <label className="text-sm">Email me the receipt (optional)
+              <input className="mt-1 w-full rounded-lg border border-ink/20 bg-surface px-3 py-2 text-sm" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" disabled={!!receipt} />
+            </label>
+            <p className="text-xs text-ink/50">Used only to send this receipt after the payment is verified on chain. If email is not set up on the server, the receipt still appears on this page.</p>
             {!terms && <Button onClick={create} disabled={!account || !chainOk || !landlord || !!busy}>Get payment terms</Button>}
           </div>
         </section>
@@ -163,7 +184,8 @@ export function PayRent() {
                 <p className="text-sm">Submitted: <a className="font-mono text-accent underline" href={`${EXPLORER_TX}${txHash}`} target="_blank" rel="noreferrer">{short(txHash)}</a></p>
                 {req && account && (
                   <Button className="mt-2" variant="secondary" onClick={() => run('Checking the payment on chain…', async () => {
-                    setReceipt(await submitPaymentProof(req.requestId, req.token, txHash, account, (s) => setBusy(`Waiting for finalization (${s})…`)));
+                    const paid = await submitPaymentProof(req.requestId, req.token, txHash, account, (s) => setBusy(`Waiting for finalization (${s})…`), email);
+                    showReceipt(paid.receipt, paid.email);
                   })} disabled={!!busy}>Check this payment again</Button>
                 )}
               </div>
@@ -192,9 +214,28 @@ export function PayRent() {
           </section>
         )}
 
+        {!receipt && (
+          <section className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-ink/10">
+            <h2 className="font-bold">Already paid? Get your receipt</h2>
+            <p className="mt-1 text-sm text-ink/60">
+              If the transfer already went through on Concordium testnet but this page did not show a receipt (for example after a reload), paste the transaction hash. No new payment is made. The agent checks the on-chain sender, landlord, amount and RentSphere memo, then issues the receipt.
+            </p>
+            <label className="mt-3 block text-sm">Transaction hash
+              <input className="mt-1 w-full rounded-lg border border-ink/20 bg-surface px-3 py-2 font-mono text-xs" value={existingHash} onChange={(e) => setExistingHash(e.target.value)} placeholder="64-character transaction hash" disabled={!!busy} />
+            </label>
+            <label className="mt-3 block text-sm">Email me the receipt (optional)
+              <input className="mt-1 w-full rounded-lg border border-ink/20 bg-surface px-3 py-2 text-sm" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" disabled={!!busy || !!receipt} />
+            </label>
+            <Button className="mt-3" variant="secondary" onClick={verifyExisting} disabled={!!busy || existingHash.trim().length < 64}>Verify this payment</Button>
+          </section>
+        )}
+
+        {emailNote && <p className="text-sm text-ink/70">{emailNote}</p>}
+
         <footer className="text-xs text-ink/50">
           Agent API: {api ? 'online' : 'checking…'}
           {api?.x402Facilitator && api.feePayer && <> · Concordium x402 facilitator connected (fee payer {short(api.feePayer)}) </>}
+          {api && <> · Receipt email {api.receiptEmail ? 'ready' : 'not set up on the server yet'}</>}
         </footer>
       </div>
     </div>

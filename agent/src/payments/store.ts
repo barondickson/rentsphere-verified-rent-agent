@@ -22,6 +22,9 @@ export class RentStore {
         const f = this.p('receipts', requestId);
         return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as RentReceipt) : undefined;
     }
+    findReceiptByTxHash(txHash: string): RentReceipt | undefined {
+        return this.listReceipts().find((r) => r.txHash === txHash);
+    }
     listReceipts(): RentReceipt[] {
         const d = path.join(this.dir, 'receipts');
         return fs.readdirSync(d).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')) as RentReceipt);

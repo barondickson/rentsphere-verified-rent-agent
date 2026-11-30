@@ -59,6 +59,7 @@ Search your transaction hash on https://testnet.ccdscan.io/ (the receipt's "View
 - **"That file isn't a Concordium wallet key export"** (fee-free): you picked the wrong file. Export the key as in step 7 and pick the `.export` file.
 - **"previously_failed"**: an earlier fee-free attempt failed for this account and the facilitator will not retry it. Do one normal payment first (option A, or any transfer from your wallet), then get new payment terms and try option B again.
 - **"stale nonce"** or **expired**: get new payment terms and pay again.
+- **"memo does not match"** after the explorer already shows a successful transfer, or no receipt after a reload: do not pay again. On the pay page use **Already paid? Get your receipt**, paste the transaction hash, and click **Verify this payment**. You can optionally enter an email for a copy of the receipt (emails only go out if the server has been set up to send them).
 - **Anything else**: send us a screenshot of the page (with the error message) and tell us which step you were on.
 
 ## What to report
