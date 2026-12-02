@@ -60,6 +60,11 @@ Stop talking. Hold the last frame for a second, then stop the recording.
 
 ---
 
+## Optional extra (only if time allows, about 20 seconds)
+Landlord side: open `/pay/request`, create a rent due link, open it to show the pay page already filled in. Then open `/pay/received` to show the payment that just went through, with its CCDExplorer link. Skip it if the take is running past 2:45.
+
+---
+
 ## Recording notes
 
 - Keep the wallet on **Testnet**. If the page warns it is not on Testnet, stop and switch. Never sign anything on mainnet for this demo.

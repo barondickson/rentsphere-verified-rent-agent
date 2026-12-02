@@ -12,6 +12,8 @@ RentSphere Verified Rent Agent is an accountable rent-payment agent on Concordiu
 
 In many Nigerian rental markets, families lose large deposits to fake landlords and fake agents, and they are asked to send ID documents to strangers. RentSphere’s answer is not another document upload. The tenant signs each payment in their own Concordium wallet. The agent prepares the payment, checks it on chain, and issues a receipt. An accountable human stands behind the agent through Concordium’s Agent Registry.
 
+Landlords get two small tools on the same app: a **payments received** page that lists finalized rent payments to their account from public chain data (no login), and a **rent due link with a QR code** that opens the pay page already filled in for the tenant. The tenant still pays from their own wallet and the Rent Agent still applies its checks.
+
 ## How it works
 
 1. The owner (a verified Concordium account) registers the Rent Agent in the testnet Agent Registry and publishes an Agent Card. The card’s hash is meant to be anchored on chain with a Verified by Concordium badge.

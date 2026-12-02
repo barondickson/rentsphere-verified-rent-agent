@@ -12,6 +12,7 @@ RentSphere Verified Rent Agent pays rent only between verified people.
 - **Landlords** prove they control a verified Concordium account.
 - **The Rent Agent** is registered in the **Concordium Agent Registry** (CIS-8004) with a **Verified by Concordium badge**, under the verified account of an accountable owner.
 - **Before paying**, the Rent Agent checks the landlord agent's badge over Concordium's **hosted Agent Registry MCP server** and refuses to deal if it is not Active or its Agent Card hash does not match.
+- **Landlords** get a read-only **payments received** page (public chain data) and a **rent due link with QR** that prefills the pay page for the tenant.
 - **Rent is paid** with an x402-style flow on Concordium testnet. The agent builds the payment request, the **tenant signs it in their own Concordium wallet** (the agent holds no payment key), and Concordium's hosted x402 facilitator verifies it, pays the network fee (sponsored transaction) and settles it on chain. Every payment leaves a receipt and an audit record you can check on CCDExplorer.
 
 ## The problem

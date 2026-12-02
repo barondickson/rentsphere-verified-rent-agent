@@ -54,6 +54,10 @@ When it worked you see **Rent paid, receipt issued** with:
 ## 9. Check it on chain
 Search your transaction hash on https://testnet.ccdscan.io/ (the receipt's "View on CCDExplorer (testnet)" link works too). You should see a transfer with memo from your account to the landlord for the amount you paid. For option B, if the explorer shows a sponsor or fee payer, it should be the facilitator account above.
 
+## 9b. Optional: landlord tools
+- **Rent due link:** open https://rentsphere-pay-barondixon-technologies.vercel.app/pay/request, keep the demo landlord or paste another testnet address, set amount, flat or note and month, click **Create rent due link**. Open the link (or scan the QR code with your phone). The pay page should show a green "Rent due request" notice with the landlord, amount, flat and month already filled in. Then continue from step 4 as usual.
+- **Payments received:** open https://rentsphere-pay-barondixon-technologies.vercel.app/pay/received. It lists finalized RentSphere rent payments to the landlord account (amount, payer, flat, month, memo, time, CCDExplorer link). A payment you just made can take a minute to show, and the page refreshes data about every 20 seconds.
+
 ## 10. Troubleshooting
 - **"Site is not whitelisted"** (wallet payment): the wallet has locked itself or this site is not connected to your account. Open the wallet and unlock it, then go to **Accounts**, **Connected sites** and check the pay page is listed for your testnet account. Click Pay again; the page now asks the wallet to unlock/approve first.
 - **"That file isn't a Concordium wallet key export"** (fee-free): you picked the wrong file. Export the key as in step 7 and pick the `.export` file.
