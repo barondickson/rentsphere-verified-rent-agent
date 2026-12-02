@@ -80,7 +80,7 @@ Signing model: see [docs/security.md](docs/security.md). **The agent holds no pr
 | Owner (Baron, verified account; owns the agent registration) | `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ` | Account index 19756 on testnet. No keys in this repo, ever |
 | Rent Agent | holds no account key | Tenants sign payments; see [docs/payment-flow.md](docs/payment-flow.md) |
 
-Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), to be hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `e96711cd591e0c79251396437b86255d64bade38e6b1f25ec7d8176c0a2c4ee2` (pre-mint).
+Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `217468cb5e28ecc6ea755977e3c94061bb46729ea773511ad355194e71a2e239` (includes badge token for Agent #1656; on-chain anchor still needs the setAgentURI signature, see docs/agent-registration.md).
 
 If your machine blocks gRPC port 20000, run `SKIP_GRPC=1 npm run doctor`; reads go over the wallet-proxy and MCP on HTTPS. See [docs/connectivity.md](docs/connectivity.md).
 

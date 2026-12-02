@@ -1,0 +1,60 @@
+{
+  "network": "testnet",
+  "contract_address": {
+    "index": 12802,
+    "subindex": 0
+  },
+  "receive_name": "CIS-8004.setAgentURI",
+  "parameter_json": {
+    "token_id": "7806000000000000",
+    "agent_uri": {
+      "Some": [
+        "https://rentsphere-delta.vercel.app/.well-known/agent-card.json"
+      ]
+    },
+    "metadata_hash": {
+      "Some": [
+        [
+          33,
+          116,
+          104,
+          203,
+          94,
+          40,
+          236,
+          198,
+          234,
+          117,
+          89,
+          119,
+          227,
+          201,
+          64,
+          97,
+          187,
+          70,
+          114,
+          158,
+          167,
+          115,
+          81,
+          26,
+          211,
+          85,
+          25,
+          78,
+          113,
+          162,
+          226,
+          57
+        ]
+      ]
+    }
+  },
+  "parameter_hex": "087806000000000000013f00000068747470733a2f2f72656e747370686572652d64656c74612e76657263656c2e6170702f2e77656c6c2d6b6e6f776e2f6167656e742d636172642e6a736f6e01217468cb5e28ecc6ea755977e3c94061bb46729ea773511ad355194e71a2e239",
+  "suggested_energy": 30000,
+  "sender": "394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ",
+  "notes": [
+    "token_id is encoded in CIS-2 TokenIdU64 form: [0x08][8 LE bytes] (9 bytes total). See CIS-8004 v1.1 \u00a74.2.1."
+  ]
+}

@@ -2,7 +2,7 @@
 
 Record as **one unbroken take**. No cuts, no jump edits. Baron speaks in his own words (lines below are a guide, not a script to read robot-stiff). Show real testnet screens and real transaction hashes. Target length: about 2 minutes 45 seconds.
 
-**Record only after these are done:** the Rent Agent is registered on testnet (Baron signed `CIS-8004.register`, then `setAgentURI`), the live Agent Card shows the badge token, and the pay page still works. If the 18+ Verify and Access step is not in the product yet, skip 0:35–0:55 and use the extra 20 seconds on the registry badge and the receipt.
+**Record only after these are done:** the Rent Agent is registered on testnet (done: Agent #1656, `CIS-8004.register` signed 2 Dec 2026), the live Agent Card shows the badge token (done), Baron has signed `setAgentURI` so `check_badge` says valid (still to do), and the pay page still works. If the 18+ Verify and Access step is not in the product yet, skip 0:35–0:55 and use the extra 20 seconds on the registry badge and the receipt.
 
 **Where to record:** Chrome or Brave, Concordium Wallet on **Testnet**, these tabs open and ready:
 
@@ -11,7 +11,7 @@ Record as **one unbroken take**. No cuts, no jump edits. Baron speaks in his own
 3. Testnet Agent Registry: https://testnet-agent-registry.concordium.com/
 4. CCDExplorer, ready to paste a hash: https://ccdexplorer.io/testnet/
 
-**Already on chain (you can show this today):** the rent payment https://ccdexplorer.io/testnet/transaction/e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f (100 CCD, 30 Nov 2026, 3:56 PM WAT). After you register the agent, add that registration hash to the CCDExplorer tab as well.
+**Already on chain (you can show this today):** the rent payment https://ccdexplorer.io/testnet/transaction/e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f (100 CCD, 30 Nov 2026, 3:56 PM WAT). Registration transaction (2 Dec 2026, 7:08 PM WAT): https://ccdexplorer.io/testnet/transaction/f71ec91daed9c22c35a2b27d1b7724f0ee38adf6928e0512d235e9dcee2a4697 (also on [CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f71ec91daed9c22c35a2b27d1b7724f0ee38adf6928e0512d235e9dcee2a4697)). Badge check: https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9W9mU7WLHbApUVjmhG . Keep both open in extra tabs.
 
 ---
 
