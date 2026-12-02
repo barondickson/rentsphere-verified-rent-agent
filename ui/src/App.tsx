@@ -32,6 +32,8 @@ import { ArtisanDashboard } from './pages/artisan/Dashboard';
 import { AgentDashboard } from './pages/agent/Dashboard';
 import { Architecture } from './pages/Architecture';
 import { PayRent } from './pages/pay/PayRent';
+import { RentDue } from './pages/pay/RentDue';
+import { Received } from './pages/pay/Received';
 
 const landlordNav = [
   { to: '/landlord', label: 'Dashboard', icon: LayoutDashboard },
@@ -185,6 +187,8 @@ export default function App() {
 
         <Route path="/architecture" element={<Architecture />} />
         <Route path="/pay" element={<PayRent />} />
+        <Route path="/pay/request" element={<RentDue />} />
+        <Route path="/pay/received" element={<Received />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

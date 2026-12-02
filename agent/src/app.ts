@@ -28,6 +28,7 @@ export function buildRentApp(cfg: AgentConfig) {
         ? { facilitator: new FacilitatorClient(cfg.x402.facilitatorUrl, cfg.x402.facilitatorKey), network: cfg.x402.network, maxTimeoutSeconds: cfg.x402.maxTimeoutSeconds }
         : undefined;
     const flow = new RentFlow(store, audit, limitsFromEnv(), WalletProxy.fromConfig(cfg), lazyBadges(cfg), x402);
-    const handler = createRentHandler(flow, store, { tokenSecret: process.env.RENT_TOKEN_SECRET?.trim() || undefined });
+    const wallet = WalletProxy.fromConfig(cfg);
+    const handler = createRentHandler(flow, store, { tokenSecret: process.env.RENT_TOKEN_SECRET?.trim() || undefined, received: wallet });
     return { flow, store, audit, handler };
 }

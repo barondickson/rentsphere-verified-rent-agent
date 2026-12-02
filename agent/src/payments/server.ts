@@ -5,6 +5,7 @@ import type { X402PaymentPayload } from './facilitator.js';
 import type { RentPaymentPayload } from './types.js';
 import { signRequestToken, verifyRequestToken } from './token.js';
 import { decodePaymentHeader, encodePaymentHeader } from './x402.js';
+import { ACCOUNT_ADDRESS, listReceivedPayments, type ReceivedReader } from './received.js';
 import { isValidEmail, receiptEmailConfigured, sendReceiptEmail, allowRate } from './email.js';
 
 /**
@@ -21,9 +22,14 @@ import { isValidEmail, receiptEmailConfigured, sendReceiptEmail, allowRate } fro
  *       -> the tenant's wallet already submitted the transfer; the agent verifies it on chain (wallet-proxy).
  *   POST /receipt/verify {txHash, email?} -> recover a receipt for a finalized RentSphere transfer from the chain
  *        alone (sender, landlord, amount, memo ref); optional receipt email. Rate-limited.
+ *   GET  /landlord/:account/payments [?limit=20] -> payments received by a landlord testnet account: finalized transfers with a
+ *        RentSphere rent memo, from public chain data only (no login, no RentSphere store). Rate-limited.
  *   GET  /health
  */
-export interface RentHandlerOptions { tokenSecret?: string }
+export interface RentHandlerOptions { tokenSecret?: string; /** chain reader for GET /landlord/:account/payments */ received?: ReceivedReader }
+
+const receivedCache = new Map<string, { at: number; body: unknown }>();
+const RECEIVED_TTL_MS = 20_000;
 
 export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHandlerOptions = {}) {
     return async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -74,6 +80,23 @@ export function createRentHandler(flow: RentFlow, store: RentStore, opts: RentHa
                 if (!verification.ok || !receipt) return send(422, { ok: false, reasons: verification.reasons, status: verification.status ?? null });
                 const emailResult = email ? await sendReceiptEmail(receipt, email) : undefined;
                 return send(200, { ok: true, status: 'rent paid', receipt, email: emailResult });
+            }
+
+            const lm = pathname.match(/^\/landlord\/([^/]+)\/payments$/);
+            if (lm && req.method === 'GET') {
+                if (!opts.received) return send(501, { error: 'landlord view is not configured' });
+                const account = decodeURIComponent(lm[1]);
+                if (!ACCOUNT_ADDRESS.test(account)) return send(400, { error: 'account is not a Concordium account address' });
+                const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'unknown').split(',')[0].trim();
+                if (!allowRate(`landlord:${ip}`, 30, 10 * 60 * 1000)) return send(429, { error: 'too many requests; wait a few minutes' });
+                const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 20, 1), 50);
+                const key = `${account}:${limit}`;
+                const hit = receivedCache.get(key);
+                if (hit && Date.now() - hit.at < RECEIVED_TTL_MS) return send(200, hit.body);
+                const body = { network: 'testnet', ...(await listReceivedPayments(opts.received, account, { limit })) };
+                receivedCache.set(key, { at: Date.now(), body });
+                if (receivedCache.size > 200) receivedCache.delete(receivedCache.keys().next().value as string);
+                return send(200, body);
             }
 
             const m = pathname.match(/^\/rent\/(rr_[0-9a-f]{12})$/);

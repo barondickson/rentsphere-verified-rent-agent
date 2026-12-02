@@ -61,6 +61,14 @@ export class WalletProxy {
         return this.get<SubmissionStatus>(`/v0/submissionStatus/${encodeURIComponent(txHash)}`);
     }
 
+    /** Newest-first account history (max 100). Memos are omitted by this endpoint. */
+    async accountTransactions(address: string, limit = 100): Promise<AccountTransaction[]> {
+        const r = await this.get<{ transactions: AccountTransaction[] }>(
+            `/v0/accTransactions/${encodeURIComponent(address)}?limit=${Math.min(Math.max(limit, 1), 100)}&order=d`,
+        );
+        return r.transactions;
+    }
+
     /** Finds one transaction in an account's history (gives the memo, which submissionStatus does not). */
     async findAccountTransaction(address: string, txHash: string): Promise<AccountTransaction | undefined> {
         const r = await this.get<{ transactions: AccountTransaction[] }>(

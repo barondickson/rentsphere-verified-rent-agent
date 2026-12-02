@@ -187,3 +187,14 @@ export async function recoverPayment(txHash: string, email?: string): Promise<{ 
   if (!res.ok || !body.receipt) throw new Error(body.reasons?.join('; ') ?? body.error ?? `HTTP ${res.status}`);
   return { receipt: body.receipt, email: body.email };
 }
+
+export interface ReceivedPayment { txHash: string; payer: string; amount: string; memo: string; requestId: string; flat: string; period: string; paidAt: string; explorerUrl: string }
+export interface ReceivedPayments { landlord: string; payments: ReceivedPayment[]; totalMicroCcd: string; scanned: number }
+
+/** Public chain data only: finalized rent payments received by a landlord testnet account. */
+export async function listReceived(account: string): Promise<ReceivedPayments> {
+  const res = await fetch(`${API}/landlord/${encodeURIComponent(account.trim())}/payments`);
+  const body = await json<ReceivedPayments & { error?: string }>(res);
+  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+  return body;
+}

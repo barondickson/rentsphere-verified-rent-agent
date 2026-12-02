@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, KeyRound, Loader2, ShieldCheck, Wallet } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import {
   connectWallet, createRentRequest, getPaymentTerms, health, onWalletChange, paySponsored, payWithWallet, recoverPayment, submitPaymentProof,
   EXPLORER_TX, type PaymentTerms, type RentReceipt,
 } from '../../lib/concordiumPay';
+import { parseRentDue } from '../../lib/rentDue';
 import { NOT_A_KEY_EXPORT } from '../../lib/sponsoredPayment';
 
 const ccd = (micro: string) => (Number(micro) / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -23,10 +25,12 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
 export function PayRent() {
   const [account, setAccount] = useState<string>();
   const [chainOk, setChainOk] = useState(true);
-  const [landlord, setLandlord] = useState('');
-  const [amount, setAmount] = useState('1');
-  const [flat, setFlat] = useState('3B');
-  const [period, setPeriod] = useState(nextMonth());
+  const pre = parseRentDue(useLocation().search);
+  const fromLink = Boolean(pre.landlord || pre.amount);
+  const [landlord, setLandlord] = useState(pre.landlord ?? '');
+  const [amount, setAmount] = useState(pre.amount ?? '1');
+  const [flat, setFlat] = useState(pre.note ?? '3B');
+  const [period, setPeriod] = useState(pre.period ?? nextMonth());
   const [req, setReq] = useState<{ requestId: string; token?: string }>();
   const [terms, setTerms] = useState<PaymentTerms>();
   const [txHash, setTxHash] = useState<string>();
@@ -108,6 +112,12 @@ export function PayRent() {
             verifies it on chain and issues a receipt. The agent never holds your keys.
           </p>
         </header>
+
+        {fromLink && (
+          <p className="rounded-xl bg-success-light p-3 text-sm ring-1 ring-success/30" data-testid="rent-due-banner">
+            Rent due request: the details below were filled in from your landlord's link. Check them, connect your wallet, then get payment terms.
+          </p>
+        )}
 
         <section className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-ink/10">
           <h2 className="flex items-center gap-2 font-bold"><Wallet className="h-4 w-4" /> 1. Connect wallet</h2>
@@ -236,6 +246,7 @@ export function PayRent() {
           Agent API: {api ? 'online' : 'checking…'}
           {api?.x402Facilitator && api.feePayer && <> · Concordium x402 facilitator connected (fee payer {short(api.feePayer)}) </>}
           {api && <> · Receipt email {api.receiptEmail ? 'ready' : 'not set up on the server yet'}</>}
+          <br /><Link className="underline" to="/pay/request">Landlord: create a rent due link</Link> · <Link className="underline" to="/pay/received">Landlord: payments received</Link>
         </footer>
       </div>
     </div>
