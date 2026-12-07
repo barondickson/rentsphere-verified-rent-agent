@@ -2,7 +2,7 @@
 
 An accountable rent-payment agent on **Concordium testnet**, built for the Encode Club x Concordium **Trusted Agents Hackathon** (Nov to Dec 2026).
 
-> Status: **testnet pay page live** (30 Nov 2026). A real rent payment is on chain; receipts and email work. The Agent Card is hosted. The owner has **not** yet signed the Agent Registry registration (see [docs/agent-registration.md](docs/agent-registration.md)). 18+ Verify and Access is designed, not yet a live pay-page step. Submission pack: [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), [docs/submission-plan-2026-11-30.md](docs/submission-plan-2026-11-30.md), [docs/submission-draft.md](docs/submission-draft.md), [docs/demo-script.md](docs/demo-script.md).
+> Status (7 Dec 2026): **testnet pay page live**. A real rent payment is on chain; receipts and email work. The Rent Agent is registered as **Agent #1656** on the testnet Agent Registry, and its badge is valid with the on-chain Agent Card hash matching the hosted card (`setAgentURI` signed 2 Dec 2026, see [docs/agent-registration.md](docs/agent-registration.md)). Landlords have a payments-received page and a rent due link with QR. 18+ Verify and Access is designed, not yet a live pay-page step. Submission pack: [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), [docs/submission-plan-2026-11-30.md](docs/submission-plan-2026-11-30.md), [docs/submission-draft.md](docs/submission-draft.md), [docs/demo-script.md](docs/demo-script.md).
 
 ## What it is
 
@@ -81,7 +81,7 @@ Signing model: see [docs/security.md](docs/security.md). **The agent holds no pr
 | Owner (Baron, verified account; owns the agent registration) | `394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ` | Account index 19756 on testnet. No keys in this repo, ever |
 | Rent Agent | holds no account key | Tenants sign payments; see [docs/payment-flow.md](docs/payment-flow.md) |
 
-Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `217468cb5e28ecc6ea755977e3c94061bb46729ea773511ad355194e71a2e239` (includes badge token for Agent #1656; on-chain anchor still needs the setAgentURI signature, see docs/agent-registration.md).
+Agent Card: [agent-card/agent-card.json](agent-card/agent-card.json), hosted at `https://rentsphere-delta.vercel.app/.well-known/agent-card.json`, SHA-256 `217468cb5e28ecc6ea755977e3c94061bb46729ea773511ad355194e71a2e239` (includes badge token for Agent #1656; anchored on chain by the setAgentURI transaction [e12d86be...](https://ccdexplorer.io/testnet/transaction/e12d86befced550d0e9b37e1801900a6b9ca096208b9bc4f11dee06a98c2a577), see docs/agent-registration.md).
 
 If your machine blocks gRPC port 20000, run `SKIP_GRPC=1 npm run doctor`; reads go over the wallet-proxy and MCP on HTTPS. See [docs/connectivity.md](docs/connectivity.md).
 
