@@ -18,7 +18,7 @@ Companion inventory: [PROTOTYPE.md](./PROTOTYPE.md).
 | Rule | Detail | Status |
 |------|--------|--------|
 | Purpose | Portable digital housing identity for people and role credentials for hosts / artisans / agents | In prototype (static IDs) |
-| Issuance | After phone + email + **typed NIN** (mock NIMC lookup) + facial match to NIN record — **not BVN / no ID upload** | Mocked in onboarding |
+| Issuance | After phone + email + **typed NIN** (mock NIMC lookup) + facial match to NIN record, **not BVN / no ID upload** | Mocked in onboarding |
 | Tenant format | `RS-####-####` (demo: `RS-2349-8812`) | In prototype |
 | Landlord | `LL-####-####` | In prototype |
 | Hotel host | `HT-####-####` | In prototype |
@@ -104,7 +104,7 @@ Effects: payment success creates receipt ID (`RS-RCP-…`), links contract to HI
 
 ### Housing ID rules (tenant)
 
-- HID is **person-owned** — lives on the tenant/guest account; they choose when to share/verify.
+- HID is **person-owned**: lives on the tenant/guest account; they choose when to share/verify.
 - **Hotels:** booking does **not** require HID by default (`hidVerify: off`). Off = no HID UI; Optional = soft prompt (skip OK); Required = gate before pay.
 - **Long-stay rentals:** landlord may request HID before accept (optional unless listing turns it on). Encourage sharing; do not block hotel flow.
 - Rental Score affects landlord trust decisions (shown; no hard deny rules coded).
@@ -240,7 +240,7 @@ Effects: payment success creates receipt ID (`RS-RCP-…`), links contract to HI
 ### Housing ID rules
 
 - Hotel setting: HID verify **Off / Optional / Required** (default **Off**). Guests can always book hotels unless Required.
-- Hotel portal may **Request HID verify** on a booking when setting is Optional or Required — not compulsory when Off.
+- Hotel portal may **Request HID verify** on a booking when setting is Optional or Required, not compulsory when Off.
 - Host HID identifies the property operator.
 - B2B Verification API selling is **not** on this marketplace (lives on rentsphere-gov only).
 

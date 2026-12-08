@@ -98,8 +98,8 @@ Tips: **always pass the network** (testnet). The default may be mainnet and you 
 |---|---|---|
 | Rent Agent checks the landlord agent before paying | Hosted MCP: check-badge / verify-agent-card, plus the 7-point checklist | `agent/` has an MCP client (`mcp.ts`) and `npm run check-badge`. Code exists; not yet shown working in a recorded demo, and the full checklist (owner, card URL, payment address) isn't coded yet |
 | Find landlord agents | Hosted MCP search/list (uses Concordium's index) | Not built. Optional; a fixed landlord allowlist is simpler for the demo |
-| Register the Rent Agent | Registry web flow or MCP builder tools; Baron's verified testnet account signs | Not done. Needs Baron's testnet wallet + test ID (planned 19 Nov) |
-| Publish our Agent Card with badge | A2A card + Concordium badge extension, hash on-chain | Not done. Must pass our own check-badge with zero errors |
+| Register the Rent Agent | Registry web flow or MCP builder tools; Baron's verified testnet account signs | Done, 2 Dec 2026: Agent #1656, badge valid |
+| Publish our Agent Card with badge | A2A card + Concordium badge extension, hash on-chain | Done, 2 Dec 2026: card hosted with the badge, hash anchored by `setAgentURI`, check-badge passes with zero issues |
 | Agent signs and sends rent payment | CCD Agent Kit: chain client builds, signer signs, chain client submits | Not done. Only the low-balance **testnet** agent key, kept on the box, never in git |
 | Pay in stablecoins | x402 + PLT on testnet (confirmed possible) | Not done |
 | Safety when no human approves | Small balance + our own caps | Planned as application-level rails (Locks aren't live) |
@@ -147,5 +147,5 @@ Tips: **always pass the network** (testnet). The default may be mainnet and you 
 - Machine transcript of that recording: `/workspace/hackathons/concordium-trusted-agents/scan/w6/w6-transcript.txt`
 - CCD Agent Kit README: https://github.com/Concordium/ccd-agent-kit
 - Event page: https://www.encodeclub.com/programmes/concordium-trusted-agents-hackathon/events/workshop-6-plug-into-your-agent-stack
-- Our repo: `repo/agent/src/mcp.ts`, `repo/agent/src/config.ts`, `repo/SUBMISSION_CHECKLIST.md`
+- Our repo: `repo/agent/src/mcp.ts`, `repo/agent/src/config.ts`, `repo/docs/submission-draft.md`
 - Earlier parts: `guide/01-verified-human-behind-the-agent.md`, `guide/04-ship-to-production-company-identity.md`

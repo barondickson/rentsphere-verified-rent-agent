@@ -2,7 +2,18 @@
 
 An accountable rent-payment agent on **Concordium testnet**, built for the Encode Club x Concordium **Trusted Agents Hackathon** (Nov to Dec 2026).
 
-> Status (7 Dec 2026): **testnet pay page live**. A real rent payment is on chain; receipts and email work. The Rent Agent is registered as **Agent #1656** on the testnet Agent Registry, and its badge is valid with the on-chain Agent Card hash matching the hosted card (`setAgentURI` signed 2 Dec 2026, see [docs/agent-registration.md](docs/agent-registration.md)). Landlords have a payments-received page and a rent due link with QR. 18+ Verify and Access is designed, not yet a live pay-page step. Submission pack: [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md), [docs/submission-plan-2026-11-30.md](docs/submission-plan-2026-11-30.md), [docs/submission-draft.md](docs/submission-draft.md), [docs/demo-script.md](docs/demo-script.md).
+> Status (8 Dec 2026): **testnet pay page live**. The Rent Agent is registered as **Agent #1656** on the testnet Agent Registry, and its badge is valid, with the on-chain Agent Card hash matching the hosted card (`setAgentURI` signed 2 Dec 2026, see [docs/agent-registration.md](docs/agent-registration.md)). Real rent payments are on chain, and receipts and email work. Landlords have a payments-received page and a rent due link with QR. 18+ Verify and Access is designed, not yet a live pay-page step.
+
+## Demo and on-chain links
+
+- **Demo video:** [RentSphere: Verified Rent Payments with On-Chain Receipts on Concordium](https://youtu.be/uZF8GF5hFTo) (YouTube)
+- **Demo rent payment, 8 Dec 2026** (100 CCD, memo `RentSphere rent 3B 2027-01 ref rr_75582583a1a3`): https://ccdexplorer.io/testnet/transaction/2048dcda80b00210b284c0331450ba19824dbb7fedf32c8aa23cb1853f4c0e08
+- Earlier rent payment, 30 Nov 2026 (100 CCD): https://ccdexplorer.io/testnet/transaction/e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f
+- Agent registration, `CIS-8004.register`, 2 Dec 2026 (Agent #1656): https://ccdexplorer.io/testnet/transaction/f71ec91daed9c22c35a2b27d1b7724f0ee38adf6928e0512d235e9dcee2a4697
+- `setAgentURI`, 2 Dec 2026 (anchors the Agent Card hash): https://ccdexplorer.io/testnet/transaction/e12d86befced550d0e9b37e1801900a6b9ca096208b9bc4f11dee06a98c2a577
+- Badge check (Agent #1656): https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9W9mU7WLHbApUVjmhG
+- Pay page: https://rentsphere-pay-barondixon-technologies.vercel.app/pay
+- Path to production (mainnet plan): [docs/path-to-production.md](docs/path-to-production.md)
 
 ## What it is
 
@@ -91,8 +102,7 @@ If your machine blocks gRPC port 20000, run `SKIP_GRPC=1 npm run doctor`; reads 
 agent-card/ Agent Card JSON (A2A + Concordium badge extension) and the register payload preview
 agent/      TypeScript Rent Agent (Concordium web-sdk 12.x + MCP client), testnet only
 ui/         RentSphere UI prototype (Vite/React, mock data; Concordium wiring to come)
-docs/       Builder's guide parts, security model, path to production
-SUBMISSION_CHECKLIST.md
+docs/       Builder's guide parts, security model, path to production, submission description
 ```
 
 ## Setup

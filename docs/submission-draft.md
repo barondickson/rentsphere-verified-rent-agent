@@ -1,6 +1,6 @@
-# Submission description (draft)
+# Submission description
 
-For the Encode project page. Needs Baron's OK before it is pasted into the form. Do not submit until he says so.
+Description for the Encode project page: what we built, how it works and which Concordium components it uses.
 
 Suggested length: short enough to read in about a minute.
 
@@ -38,7 +38,9 @@ The agent holds no private key. Limits (per payment, per day, and an allow list 
 - Agent Card: https://rentsphere-delta.vercel.app/.well-known/agent-card.json (SHA-256 `217468cb5e28ecc6ea755977e3c94061bb46729ea773511ad355194e71a2e239`, includes the badge token)
 - Agent registration transaction (`CIS-8004.register`, 2 Dec 2026, 7:08 PM WAT): https://ccdexplorer.io/testnet/transaction/f71ec91daed9c22c35a2b27d1b7724f0ee38adf6928e0512d235e9dcee2a4697 ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=f71ec91daed9c22c35a2b27d1b7724f0ee38adf6928e0512d235e9dcee2a4697))
 - Agent Registry badge: Agent #1656, token `JyP9W9mU7WLHbApUVjmhG`, check it at https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9W9mU7WLHbApUVjmhG
-- A completed rent payment (100 CCD, memo `RentSphere rent 3B 2026-12 ref rr_4400646cda80`, 30 Nov 2026, 3:56 PM WAT): https://ccdexplorer.io/testnet/transaction/e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f
+- Demo rent payment in the video (100 CCD, memo `RentSphere rent 3B 2027-01 ref rr_75582583a1a3`, 8 Dec 2026, 7:55 PM WAT): https://ccdexplorer.io/testnet/transaction/2048dcda80b00210b284c0331450ba19824dbb7fedf32c8aa23cb1853f4c0e08
+- Earlier rent payment (100 CCD, memo `RentSphere rent 3B 2026-12 ref rr_4400646cda80`, 30 Nov 2026, 3:56 PM WAT): https://ccdexplorer.io/testnet/transaction/e3ccb5ee3669c7c24e0c32b30fd8b19d8de65d0661a744c25753a5c28a4c667f
+- Demo video: https://youtu.be/uZF8GF5hFTo
 - Owner testnet account (public): https://ccdexplorer.io/testnet/account/394jfbEq1mt5FkvGHWcqg2Bxe1aHeSBP62uRPsCjhhSrtgbFyQ
 - Registry contract: testnet `<12802,0>`.
 - setAgentURI transaction (anchors the Agent Card hash, 2 Dec 2026, 7:25 PM WAT): https://ccdexplorer.io/testnet/transaction/e12d86befced550d0e9b37e1801900a6b9ca096208b9bc4f11dee06a98c2a577
@@ -49,4 +51,4 @@ Written in [path-to-production.md](path-to-production.md).
 
 ## Code
 
-Private GitHub repo `barondickson/rentsphere-verified-rent-agent`. Switch it to public only with Baron’s OK (planned 7 Dec, after a second secret scan). Do not make it public or submit this form until he says so.
+GitHub repo: https://github.com/barondickson/rentsphere-verified-rent-agent

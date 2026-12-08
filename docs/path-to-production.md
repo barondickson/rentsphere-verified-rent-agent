@@ -6,13 +6,13 @@ Written 30 Nov 2026, from the Workshop 5 notes and [guide Part 4](guide/04-ship-
 
 ## Where we are today (testnet)
 
-The pay page runs on Concordium testnet. A tenant can connect a Concordium Wallet, get payment terms, sign a `TransferWithMemo`, and receive a receipt with a CCDExplorer link. A fee-free path is wired through Concordium’s hosted x402 facilitator, which pays the network fee. Receipts can be recovered from a finalized transaction hash and emailed. The agent holds no payment key. The Agent Card is hosted, and the Agent Registry MCP server is used as a read-only testnet client. The owner’s on-chain registration of the agent, and a live 18+ Verify and Access step in the pay flow, are still to be finished on testnet before we would call the demo complete.
+The pay page runs on Concordium testnet. A tenant can connect a Concordium Wallet, get payment terms, sign a `TransferWithMemo`, and receive a receipt with a CCDExplorer link. A fee-free path is wired through Concordium’s hosted x402 facilitator, which pays the network fee. Receipts can be recovered from a finalized transaction hash and emailed. The agent holds no payment key. The Agent Card is hosted, and the Agent Registry MCP server is used as a read-only testnet client. The Rent Agent is registered on the testnet Agent Registry as Agent #1656, and its badge is valid, with the on-chain card hash matching the hosted card. A live 18+ Verify and Access step in the pay flow is still to be finished on testnet.
 
 This is enough to learn the rails. It is not a product for a Lagos tenant who should never have to think about seed phrases.
 
 ## 1. An accountable business, not only a personal test account
 
-On testnet the agent is (or will be) registered under a personal verified account. That is acceptable for a hackathon. For real users, the Verified by Concordium badge should trace back to **RentSphere as a company**.
+On testnet the agent is registered under a personal verified account. That is acceptable for a hackathon. For real users, the Verified by Concordium badge should trace back to **RentSphere as a company**.
 
 - Form or confirm the real company. If it already has a Legal Entity Identifier (LEI), move that LEI to Global Finreg (about three to five days) and use it to obtain a Concordium business identity. If it has no LEI, go through the standard document check.
 - Issue a Concordium **business** identity and account through Global Finreg on **mainnet**. Testnet Global Finreg auto-approves and is useful practice only. It is not a real company identity.
