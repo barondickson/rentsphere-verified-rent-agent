@@ -58,13 +58,13 @@ The buyer agent may hold no CCD at all: the facilitator or sponsor can pay the f
 
 ## 3. How this maps to RentSphere
 
-| Building block | RentSphere use | Status (23 Nov) |
+| Building block | RentSphere use | Status (8 Dec 2026) |
 |---|---|---|
-| PLT (EU demo stablecoin) or test CCD | The rent money. The memo carries the flat, month and invoice number | Not built. Need to check if Baron's test identity can use the EU faucet |
-| Sponsored transactions | RentSphere pays the network fee, so the tenant never needs CCD | Not built. Sponsor key stays on the build machine, never in git or the UI |
-| x402 | The landlord side (or the RentSphere backend) answers "402: pay this much to this verified landlord" and the Rent Agent pays | Not built. Needs the facilitator API key (request drafted, waiting for Baron's OK) |
+| PLT (EU demo stablecoin) or test CCD | The rent money. The memo carries the flat, month and invoice number | Live in test CCD on testnet (real rent payments on chain). PLT stablecoins are not used |
+| Sponsored transactions | RentSphere pays the network fee, so the tenant never needs CCD | Live on testnet. The pay page offers a fee-free option where the tenant signs a sponsored `TransferWithMemo` and Concordium's hosted x402 facilitator pays the fee. The sponsor key is the facilitator's, not ours |
+| x402 | The landlord side (or the RentSphere backend) answers "402: pay this much to this verified landlord" and the Rent Agent pays | Live on testnet. The rent endpoint answers 402 with the payment terms, and Concordium's hosted x402 facilitator (x402 v2 `exact`) verifies and settles |
 | Verify and Pay | Rent counts as paid only if the tenant's 18+ proof **and** the payment both check out | Not built |
-| Receipt | Tx hash + memo + explorer link + audit record (Part 3) | Not built |
+| Receipt | Tx hash + memo + explorer link + audit record (Part 3) | Live. Receipts carry the tx hash, memo, CCDExplorer link and audit entry hash, can be recovered later from the transaction hash, and can be emailed |
 
 ## 4. The flow, end to end (target demo)
 

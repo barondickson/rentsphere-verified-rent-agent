@@ -95,7 +95,7 @@ Later (mainnet / real users)
 
 - The written **path-to-production** submission document is in [`docs/path-to-production.md`](../path-to-production.md) (written 30 Nov 2026 from this guide).
 - Optional for a stronger demo: practise a testnet business identity at Global Finreg with a realistically named company.
-- Parts 2 and 3 of this guide (Workshops 3 and 4) are still to write. They cover payments, fee sponsorship, and the application-level rails that stand in for locks.
+- Parts 2 and 3 of this guide (Workshops 3 and 4) are written: [Part 2, pay and get paid](02-pay-and-get-paid.md) and [Part 3, inside the rails](03-inside-the-rails.md). They cover payments, fee sponsorship, and the application-level rails that stand in for locks.
 - Do not start a Tether WDK or Dfns integration until the testnet wallet, identity, and payment path exist. When we do, keep keys and seeds out of the repo.
 
 ## Sources

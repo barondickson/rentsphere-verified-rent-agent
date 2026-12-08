@@ -20,7 +20,7 @@ Open **http://localhost:5173**
 - Welcome: **Get started** (NIN + face signup) · **Log in** (`/login`) for existing users.
 - Login skips NIN+face when already onboarded (demo accounts). Soft-gate on role shells when logged out.
 - **Logout** on every role shell (Market home/profile, Landlord/Hotel/Agent/Artisan dashboards).
-- Demo: `market@rentsphere.ng` / `demo1234` (also landlord@, hotel@, agent@, artisan@). OTP mock: `123456`.
+- **Mock demo logins (fake prototype data, not real accounts or credentials):** `market@rentsphere.ng` / `demo1234` (also landlord@, hotel@, agent@, artisan@). Mock OTP: `123456`.
 - Do not confuse with **rentsphere-gov** (separate product login).
 
 

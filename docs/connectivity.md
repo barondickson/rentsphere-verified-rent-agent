@@ -4,7 +4,7 @@ Checked 23 Nov 2026.
 
 ## Problem
 
-The bot's build box sits behind an egress proxy that only passes **HTTPS on port 443**. Concordium's node gRPC API is on **port 20000** (`grpc.testnet.concordium.com:20000`), so direct gRPC (and gRPC-web, same port) fails with a TLS EOF. Tried: `grpc.testnet.concordium.com:20000` and `:443`, `node.testnet.concordium.com:20000`, `grpc.testnet.concordium.software:20000`, and the explicit CONNECT tunnel. All fail. Any non-443 port fails (also tested against a public port-check host), so this is the box, not Concordium.
+The agent's build box sits behind an egress proxy that only passes **HTTPS on port 443**. Concordium's node gRPC API is on **port 20000** (`grpc.testnet.concordium.com:20000`), so direct gRPC (and gRPC-web, same port) fails with a TLS EOF. Tried: `grpc.testnet.concordium.com:20000` and `:443`, `node.testnet.concordium.com:20000`, `grpc.testnet.concordium.software:20000`, and the explicit CONNECT tunnel. All fail. Any non-443 port fails (also tested against a public port-check host), so this is the box, not Concordium.
 
 ## Workaround (working)
 

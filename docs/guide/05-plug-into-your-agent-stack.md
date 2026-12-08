@@ -5,7 +5,7 @@ Written 18 Nov 2026, about 6:20 PM WAT, after Workshop 6 of Encode Club's Concor
 
 **How this was made:** YouTube had no captions yet, so I transcribed the recording's audio on the box (machine transcription, saved at `scan/w6/w6-transcript.txt`). Some words are mangled ("batch" means *badge*, "Concordion" means *Concordium*, "sign up" means *signer*). Package names below were checked against the ccd-agent-kit GitHub README, not just the audio.
 
-Parts 2 and 3 (Workshops 3 and 4: payments and rails) are still to write, so this is numbered Part 5 to keep one part per workshop.
+Parts 2 and 3 (Workshops 3 and 4: payments and rails) are written too, so this is numbered Part 5 to keep one part per workshop.
 
 ---
 
